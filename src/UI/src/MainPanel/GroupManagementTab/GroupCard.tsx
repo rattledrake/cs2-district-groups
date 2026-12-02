@@ -148,7 +148,7 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                     <div className={css.metadataRow}>
                         <div className={css.metadataItems}>
                             <MetadataItem
-                                icon={gameIconSrc("LotTool")}
+                                icon={gameIconSrc("AreasCategory")}
                                 value={<LocalizedNumber value={group.members.length} unit={Unit.Integer} />}
                                 tooltip={<GameText label={VanillaLocale.districts} />}
                             />
