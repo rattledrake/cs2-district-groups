@@ -94,7 +94,7 @@ In Settings, there is a button to safely remove all mod data from your save.
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/mod-district-groups-support-feedback.1938226/" />
 
 	<!--Version of the mod-->
-	<ModVersion Value="1.7.0" />
+	<ModVersion Value="1.7.1" />
 
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.6.*" />
@@ -109,29 +109,9 @@ In Settings, there is a button to safely remove all mod data from your save.
 	<!--NOTE: a Value attribute always wins over this element's body, even when empty,
 	    so keep the attribute form deleted while using multi-line notes below.-->
 	<ChangeLog>
-**NEW**
+**Changed**
 
-Group-specific stats at the group and district level!
-
-Each type of group now tracks different stats relevant to the group, displaying aggregates in the Group List
-and per-district breakdowns in the Group Info panel.
-
-Police displays crime probability, Healthcare its patient counts, Education the student counts, and more.
-
-Understand how your city is handling service demands and fix areas in trouble!
-
-**CHANGED**
-
-- Replaced several translations with the game's to keep parity in terminology and meaning
-- Reduced how frequent the mod was writing to disk with log messages when debug logging is disabled
-- Admin and Welfare buildings that can be assigned to districts should now be listed on the Service Buildings tab of the Main Panel
-- Buildings now display their asset name in the Buildings tab of the Group Info panel
-- Buildings now display their type as an icon in the Buildings tab of the Group Info panel rather than a text column
-- Slightly increased the width of the Group Info panel
-
-**FIXED**
-
-- Admin buildings other than Welfare offices should now be classified as Civic buildings
+- Release is built against the latest version of the mod SDK
 	</ChangeLog>
 
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
