@@ -618,6 +618,7 @@ namespace DistrictGroups
                 m_Patients = m_Patients,
                 m_DistrictModifiers = m_DistrictModifiers,
                 m_CityModifiers = m_CityModifiers,
+                m_OverlayDistricts = OverlayDistrictContext.Create(this),
                 m_Garbage = garbage,
                 m_Results = garbageResults,
             }.Schedule(garbageProducers.Length, kSweepBatchSize, Dependency);
@@ -1204,6 +1205,7 @@ namespace DistrictGroups
             [ReadOnly] public BufferLookup<Patient> m_Patients;
             [ReadOnly] public BufferLookup<DistrictModifier> m_DistrictModifiers;
             [ReadOnly] public BufferLookup<CityModifier> m_CityModifiers;
+            public OverlayDistrictContext m_OverlayDistricts;
             public GarbageContext m_Garbage;
             [WriteOnly] public NativeArray<float> m_Results;
 
@@ -1231,12 +1233,15 @@ namespace DistrictGroups
                     UpgradeUtils.CombineStats(ref consumption, upgrades, ref m_BuildingPrefabs, ref m_PrefabConsumptions);
                 }
 
+                CurrentOverlayDistrict overlayDistrict = m_OverlayDistricts.m_CurrentOverlayDistricts.TryGetComponent(
+                    producer, out CurrentOverlayDistrict found) ? found : default;
                 GarbageParameterData parameters = m_Garbage.m_Parameters;
                 GarbageAccumulationSystem.GetGarbageAccumulation(
                     producer,
                     prefab,
                     ref consumption,
                     new CurrentDistrict { m_District = m_Districts[m_Buildings[index].m_Slot] },
+                    overlayDistrict,
                     cityModifiers,
                     m_Citizens,
                     m_PrefabSpawnableBuildings,
@@ -1249,7 +1254,8 @@ namespace DistrictGroups
                     m_Occupants,
                     m_Patients,
                     m_DistrictModifiers,
-                    ref parameters);
+                    ref parameters,
+                    in m_OverlayDistricts);
 
                 m_Results[index] = consumption.m_GarbageAccumulation;
             }
