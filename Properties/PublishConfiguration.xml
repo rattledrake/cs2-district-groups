@@ -94,10 +94,10 @@ In Settings, there is a button to safely remove all mod data from your save.
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/mod-district-groups-support-feedback.1938226/" />
 
 	<!--Version of the mod-->
-	<ModVersion Value="1.7.1" />
+	<ModVersion Value="1.7.2" />
 
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 
 	<!--Dependency for the mod, can be set multiple times-->
 	<!-- <Dependency Id="" DisplayName="" Version="" /> -->
@@ -109,9 +109,10 @@ In Settings, there is a button to safely remove all mod data from your save.
 	<!--NOTE: a Value attribute always wins over this element's body, even when empty,
 	    so keep the attribute form deleted while using multi-line notes below.-->
 	<ChangeLog>
-**Changed**
+**Fixed**
 
-- Release is built against the latest version of the mod SDK
+- Fixed assigned district count icon to be the proper icon again
+- The mod should no longer throw errors related to garbage accumulation
 	</ChangeLog>
 
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->

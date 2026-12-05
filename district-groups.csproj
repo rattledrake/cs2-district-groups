@@ -4,7 +4,7 @@
         <Configurations>Debug;Release</Configurations>
 
         <!--Keep in step with ModVersion in PublishConfiguration.xml and version in src/UI/mod.json-->
-        <Version>1.7.1</Version>
+        <Version>1.7.2</Version>
 
         <!--The file where mod information which is required for publishing mod on PDX mods are stored-->
         <PublishConfigurationPath>Properties\PublishConfiguration.xml</PublishConfigurationPath>
