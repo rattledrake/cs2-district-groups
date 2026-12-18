@@ -1,225 +1,99 @@
 using System.Collections.Generic;
+using Colossal.Mathematics;
 using Game.Areas;
 using Game.Prefabs;
 using Game.Rendering;
 using TMPro;
-using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.HighDefinition;
-using UnityEngine.TextCore.LowLevel;
 
 namespace DistrictGroups
 {
     public partial class DistrictGroupOverlaySystem
     {
+        // Keeps the name mesh and its draw order current, and lets the render hook draw it
         private void UpdateGroupLabels(bool shouldSample)
         {
-            bool enabled = Mod.Settings?.OverlayEnableGroupLabels ?? Setting.kDefaultOverlayEnableGroupLabels;
-            bool hasFocusedGroup = m_GroupSystem.FocusedGroup != Entity.Null;
-
-            // A focused group is already unambiguous from its own border/fill, so its label would be redundant.
-            if (!enabled || hasFocusedGroup)
-            {
-                if (m_LabelsActive)
-                {
-                    DisableLabels();
-                }
-                return;
-            }
-
-            EnsureLabelRoot();
-
-
             bool labelsAreDirty = (m_DirtyFlags & OverlayDirtyFlags.Labels) != 0;
             if (RefreshClock.CanClean(RefreshPhase.OverlayLabels, labelsAreDirty))
             {
-                RebuildLabelEntries();
+                RebuildNameMesh();
                 m_DirtyFlags &= ~OverlayDirtyFlags.Labels;
+            }
+
+            int queueOffset = GetLabelQueueOffset();
+            bool queueOffsetChanged = queueOffset != m_AppliedLabelQueueOffset;
+            if (queueOffsetChanged)
+            {
+                foreach (Material material in m_NameMaterials)
+                {
+                    material.renderQueue = m_NameTemplate.renderQueue + queueOffset;
+                }
+                m_AppliedLabelQueueOffset = queueOffset;
+                Mod.log.Debug($"Group label order applied; queue_offset:{queueOffset} material_count:{m_NameMaterials.Count}");
             }
 
             if (!m_LabelsActive)
             {
                 m_LabelsActive = true;
-                m_LabelRoot.SetActive(true);
-
-                if (!m_CompositePassPriorityRefreshed)
-                {
-                    RefreshOverlayCompositePassPriority();
-                }
-
                 Mod.log.Debug("Group overlay labels toggled; active:True");
             }
 
-            DrawGroupLabels(shouldSample);
-
             if (shouldSample)
             {
-                LogLabelMemorySample();
+                Mod.log.Debug($"Group label sample; vertex_count:{(m_NameMesh != null ? m_NameMesh.vertexCount : 0)} submesh_count:{m_NameMaterials.Count}");
             }
         }
 
         private void DisableLabels()
         {
             m_LabelsActive = false;
-
-            if (m_LabelRoot != null)
-            {
-                m_LabelRoot.SetActive(false);
-            }
-
             Mod.log.Debug("Group overlay labels toggled; active:False");
         }
 
-        private void EnsureLabelRoot()
+        // Finds the District area type's own name material, which every group name material is cloned from
+        private bool ResolveNameTemplate()
         {
-            if (m_LabelRoot != null)
+            AreaTypePrefab districtType = FindAreaTypePrefab(AreaType.District);
+            if (districtType == null || districtType.m_NameMaterial == null)
             {
-                return;
+                Mod.log.Warn("Group labels unavailable, no District area type name material found");
+                return false;
             }
 
-            m_LabelRoot = new GameObject("DistrictGroupsLabelRoot");
-
-            
-            // Since this is all constant and never moves, we set it once rather than every frame
-            m_LabelRoot.transform.position = new Vector3(0f, kOverlayHeightOffset + kLabelHeightOffset, 0f);
-
-            EnsureOverlayCompositePass();
+            m_NameTemplate = districtType.m_NameMaterial;
+            Mod.log.Info($"Group name material resolved; shader:{m_NameTemplate.shader?.name ?? "<null>"} " +
+                $"render_queue:{m_NameTemplate.renderQueue} keywords:{string.Join("|", m_NameTemplate.shaderKeywords)}");
+            return true;
         }
 
-        // Hidden TextMeshPro used only to bake glyph meshes - never itself rendered (its MeshRenderer
-        // stays disabled). Reused for every group: bake, copy the mesh out, move on to the next name.
-        private void EnsureLabelBaker()
-        {
-            if (m_LabelBaker != null)
-            {
-                return;
-            }
-
-            m_LabelBakerObject = new GameObject("DistrictGroupsLabelBaker");
-            m_LabelBaker = m_LabelBakerObject.AddComponent<TextMeshPro>();
-            m_LabelBaker.fontSize = kLabelFontSize;
-            m_LabelBaker.alignment = TextAlignmentOptions.Center;
-            m_LabelBaker.enableWordWrapping = false;
-
-            // TMP_Text requires a RectTransform even for this 3D component, and a freshly
-            // added one defaults far too narrow - word-wrapping every single character onto its own line.
-            RectTransform rectTransform = m_LabelBakerObject.GetComponent<RectTransform>();
-            if (rectTransform != null)
-            {
-                rectTransform.sizeDelta = new Vector2(2000f, 200f);
-            }
-
-            
-            // Rebuild the font asset by crawling through resources as necessary to find matching fonts
-            TMP_FontAsset resolvedFont = ResolveOverlayFont();
-            if (resolvedFont != null)
-            {
-                m_LabelBaker.font = resolvedFont;
-            }
-            if (!m_LoggedLabelFontDiagnostics)
-            {
-                m_LoggedLabelFontDiagnostics = true;
-                Mod.log.Debug($"Group overlay label font resolved; font_name:{m_LabelBaker.font?.name ?? "<null>"} " +
-                    $"glyph_count:{m_LabelBaker.font?.characterTable?.Count ?? 0} " +
-                    $"fallback_count:{m_LabelBaker.font?.fallbackFontAssetTable?.Count ?? 0} " +
-                    $"material_shader:{m_LabelBaker.font?.material?.shader?.name ?? "<null>"}");
-            }
-
-            MeshRenderer bakerRenderer = m_LabelBakerObject.GetComponent<MeshRenderer>();
-            if (bakerRenderer != null)
-            {
-                bakerRenderer.enabled = false; // this object is never actually drawn - baking only
-            }
-        }
-
-        // Clones the resolved font's own TMP SDF material. Acts as the shared template for every label's primary renderer,
-        // and as the base every fallback-font submesh's own material is cloned
-        //
-        // Outline needs the shader's "OUTLINE_ON" keyword enabled on the material
-        private void EnsureLabelMaterial()
-        {
-            if (m_LabelMaterial != null)
-            {
-                return;
-            }
-
-            EnsureLabelBaker();
-
-            Material sourceMaterial = m_LabelBaker.font?.material;
-            m_LabelMaterial = sourceMaterial != null
-                ? new Material(sourceMaterial) { name = "DistrictGroupsLabelMaterial" }
-                : null;
-
-            if (m_LabelMaterial == null)
-            {
-                return;
-            }
-
-            m_LabelMaterial.SetFloat("_FaceDilate", 0f);
-            m_LabelMaterial.SetColor("_FaceColor", Color.white);
-
-            m_LabelMaterial.SetColor("_OutlineColor", Color.black);
-            m_LabelMaterial.SetFloat("_OutlineWidth", 0.2f);
-            m_LabelMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline);
-
-            m_LabelMaterial.SetFloat("_ScaleRatioA", 1f);
-            m_LabelMaterial.SetFloat("_ScaleRatioB", 1f);
-            m_LabelMaterial.SetFloat("_ScaleRatioC", 1f);
-
-            // TMP's SDF shader doesn't have a _SurfaceType property, so borrow it from a scratch material
-            Material scratchMaterial = new Material(Shader.Find("HDRP/Unlit"));
-            HDMaterial.SetRenderingPass(scratchMaterial, HDMaterial.RenderingPass.AfterPostProcess);
-            m_LabelMaterial.renderQueue = scratchMaterial.renderQueue;
-            Object.Destroy(scratchMaterial);
-
-            Mod.log.Debug($"Group overlay, label material ready; shader:{m_LabelMaterial.shader?.name ?? "<null>"}");
-        }
-
-        // Front-loads the label subsystem's one-time costs
-        // 
-        // Does NOT pre-bake the label entries themselves, as that requires district Geometry
-        private void PrewarmLabelAssets()
+        // Lays out every visible group's name through the game's shared TextMeshPro, the same way district names are laid out
+        private void RebuildNameMesh()
         {
             bool debugLogging = Mod.log.isDebugEnabled;
             System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
 
-            EnsureLabelRoot();
+            /*
+                The game's TextMeshPro is shared with its own district name layout, which sets these same three
+                values before every use, so setting them here leaves nothing for it to trip over.
+            */
+            TextMeshPro textMesh = m_OverlayRenderSystem.GetTextMesh();
+            textMesh.rectTransform.sizeDelta = new Vector2(250f, 100f);
+            textMesh.fontSize = 200f;
+            textMesh.alignment = TextAlignmentOptions.Center;
 
-            // Keep the root's active state in sync with m_LabelsActive
-            m_LabelRoot.SetActive(false);
-            EnsureLabelBaker();
-            EnsureLabelMaterial();
+            Color32 nameColor = ResolveNameColor();
 
-            int nameCount = 0;
-            if (m_LabelBaker.font != null)
-            {
-                // Warm every group's name regardless of the current type filter
-                using NativeArray<Entity> groups = m_GroupSystem.GetGroups(Allocator.Temp);
-                for (int i = 0; i < groups.Length; i++)
-                {
-                    DistrictGroupData data = EntityManager.GetComponentData<DistrictGroupData>(groups[i]);
-                    m_LabelBaker.font.HasCharacters(data.m_Name.ToString(), out _, searchFallbacks: true, tryAddCharacter: true);
-                    nameCount++;
-                }
-            }
+            List<List<Vector3>> positions = new List<List<Vector3>>();
+            List<List<Color32>> colors = new List<List<Color32>>();
+            List<List<Vector2>> uv0 = new List<List<Vector2>>();
+            List<List<Vector2>> uv1 = new List<List<Vector2>>();
+            List<List<Vector3>> anchors = new List<List<Vector3>>();
 
-            if (debugLogging)
-            {
-                stopwatch.Stop();
-                Mod.log.Debug($"Prewarmed group label assets; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F1} name_count:{nameCount}");
-            }
-        }
-
-        // Rebuilds one label entry per snapshot group
-        private void RebuildLabelEntries()
-        {
-            bool debugLogging = Mod.log.isDebugEnabled;
-            System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
-
-            m_LabelSeenGroupsScratch.Clear();
+            Bounds3 anchorBounds = new Bounds3(float.MaxValue, float.MinValue);
+            int labelCount = 0;
             foreach (KeyValuePair<Entity, GroupSnapshot> row in m_GroupSnapshots)
             {
                 Entity group = row.Key;
@@ -230,521 +104,216 @@ namespace DistrictGroups
                     continue;
                 }
 
-                // The name is deliberately read live so renames show up from a Labels-only rebuild
-                DistrictGroupData data = EntityManager.GetComponentData<DistrictGroupData>(group);
+                // The name is deliberately read live so renames show up from a labels-only rebuild
+                string name = EntityManager.GetComponentData<DistrictGroupData>(group).m_Name.ToString();
+                float3 anchor = row.Value.Center;
+                anchorBounds.min = math.min(anchorBounds.min, anchor);
+                anchorBounds.max = math.max(anchorBounds.max, anchor);
+                labelCount++;
 
-                m_LabelSeenGroupsScratch.Add(group);
-                ApplyLabelEntry(group, data.m_Name.ToString(), row.Value.Center);
-            }
-
-            m_LabelStaleGroupsScratch.Clear();
-            foreach (Entity existing in m_LabelEntries.Keys)
-            {
-                if (!m_LabelSeenGroupsScratch.Contains(existing))
+                TMP_TextInfo textInfo = textMesh.GetTextInfo(name);
+                for (int k = 0; k < textInfo.meshInfo.Length; k++)
                 {
-                    m_LabelStaleGroupsScratch.Add(existing);
+                    TMP_MeshInfo meshInfo = textInfo.meshInfo[k];
+                    if (meshInfo.vertexCount == 0)
+                    {
+                        continue;
+                    }
+
+                    int subMesh = GetNameMaterialIndex(meshInfo.material);
+                    while (positions.Count <= subMesh)
+                    {
+                        positions.Add(new List<Vector3>());
+                        colors.Add(new List<Color32>());
+                        uv0.Add(new List<Vector2>());
+                        uv1.Add(new List<Vector2>());
+                        anchors.Add(new List<Vector3>());
+                    }
+
+                    for (int n = 0; n < meshInfo.vertexCount; n++)
+                    {
+                        Color32 glyphColor = meshInfo.colors32[n];
+                        positions[subMesh].Add(meshInfo.vertices[n] * kLabelScale);
+                        colors[subMesh].Add(new Color32(
+                            (byte)(glyphColor.r * nameColor.r >> 8),
+                            (byte)(glyphColor.g * nameColor.g >> 8),
+                            (byte)(glyphColor.b * nameColor.b >> 8),
+                            (byte)(glyphColor.a * nameColor.a >> 8)));
+                        uv0[subMesh].Add(meshInfo.uvs0[n]);
+                        uv1[subMesh].Add(meshInfo.uvs2[n]);
+                        anchors[subMesh].Add(anchor);
+                    }
                 }
             }
-            foreach (Entity entity in m_LabelStaleGroupsScratch)
-            {
-                DestroyLabelEntry(entity);
-            }
 
-            // New/moved/re-baked entries need a pose from DrawGroupLabels even if the camera is idle
-            m_LabelTransformsDirty = true;
+            WriteNameMesh(positions, colors, uv0, uv1, anchors, anchorBounds);
 
             if (debugLogging)
             {
                 stopwatch.Stop();
-                Mod.log.Debug($"Overlay labels rebuilt; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} label_count:{m_LabelEntries.Count}");
+                Mod.log.Debug($"Group name mesh rebuilt; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} " +
+                    $"label_count:{labelCount} vertex_count:{m_NameMesh.vertexCount} submesh_count:{m_NameMaterials.Count}");
             }
         }
 
-        // Creates the label GameObject the first time a group is seen; otherwise updates existing instances
-        private void ApplyLabelEntry(Entity group, string name, float3 center)
+        // One name material per font atlas, cloned from the template so each samples its own atlas
+        private int GetNameMaterialIndex(Material glyphMaterial)
         {
-            // The local position carries the raw center, the root's transform carries the shared height offset,
-            // so the world position tracked for the per-frame distance-scale math re-adds it here.
-            Vector3 localPosition = new Vector3(center.x, center.y, center.z);
-            float3 worldPosition = center + new float3(0f, kOverlayHeightOffset + kLabelHeightOffset, 0f);
-
-            if (m_LabelEntries.TryGetValue(group, out LabelEntry existing))
+            Texture atlas = glyphMaterial.mainTexture;
+            for (int i = 0; i < m_NameMaterials.Count; i++)
             {
-                existing.Transform.localPosition = localPosition;
-                existing.Position = worldPosition;
-                if (existing.Name != name)
+                if (m_NameMaterials[i].mainTexture == atlas)
                 {
-                    BakeLabelMesh(group, name);
+                    return i;
                 }
-                return;
             }
 
-            EnsureLabelBaker();
-            EnsureLabelMaterial();
-
-            GameObject labelObject = new GameObject($"Label_{group.Index}");
-            labelObject.transform.SetParent(m_LabelRoot.transform, worldPositionStays: false);
-            labelObject.transform.localPosition = localPosition;
-
-            m_LabelEntries[group] = new LabelEntry
-            {
-                Object = labelObject,
-                Transform = labelObject.transform,
-                SubMeshes = new List<LabelSubMesh>(),
-                Name = null,
-                Position = worldPosition,
-            };
-            BakeLabelMesh(group, name);
+            Material material = new Material(m_NameTemplate) { name = $"DistrictGroupsName_{m_NameMaterials.Count}" };
+            m_OverlayRenderSystem.CopyFontAtlasParameters(glyphMaterial, material);
+            material.renderQueue = m_NameTemplate.renderQueue + GetLabelQueueOffset();
+            m_NameMaterials.Add(material);
+            return m_NameMaterials.Count - 1;
         }
 
-        // Bakes name through the shared TextMeshPro baker and copies the result into this group's own per-submesh Meshes/Materials
-        private void BakeLabelMesh(Entity group, string name)
+        /*
+            Vanilla's district names and ours share a shader and a render queue, so HDRP falls back to camera
+            distance to order them, and the name mesh's huge bounds make that effectively arbitrary. The render
+            queue is sorted first, and one step up stays inside the after-post-process transparent range.
+        */
+        private static int GetLabelQueueOffset()
         {
-            LabelEntry entry = m_LabelEntries[group];
-
-            // Diagnostic for non-Latin glyph coverage
-            if (m_LabelBaker.font != null
-                && !m_LabelBaker.font.HasCharacters(name, out uint[] missingCharacters, searchFallbacks: true, tryAddCharacter: true))
-            {
-                string missingHex = string.Join(",", System.Array.ConvertAll(missingCharacters, c => $"U+{c:X4}"));
-                Mod.log.Warn($"Label font missing glyphs; group:{group} name:{name} missing_characters:{missingHex}");
-            }
-
-            m_LabelBaker.text = name;
-            m_LabelBaker.ForceMeshUpdate();
-
-            // TMP never destroys a TMP_SubMesh child once created
-            foreach (TMP_SubMesh subMesh in m_LabelBakerObject.GetComponentsInChildren<TMP_SubMesh>())
-            {
-                Renderer subMeshRenderer = subMesh.GetComponent<Renderer>();
-                if (subMeshRenderer != null)
-                {
-                    subMeshRenderer.enabled = false;
-                }
-            }
-
-            TMP_TextInfo textInfo = m_LabelBaker.textInfo;
-            List<LabelSubMesh> subMeshes = entry.SubMeshes;
-            int activeCount = 0;
-            for (int i = 0; i < textInfo.materialCount; i++)
-            {
-                TMP_MeshInfo meshInfo = textInfo.meshInfo[i];
-                if (meshInfo.vertexCount <= 0)
-                {
-                    continue; // this material slot exists (maybe from an earlier, different bake) but this name doesn't use it
-                }
-
-                LabelSubMesh labelSubMesh;
-                if (activeCount < subMeshes.Count)
-                {
-                    labelSubMesh = subMeshes[activeCount];
-                }
-                else
-                {
-                    labelSubMesh = CreateLabelSubMesh(entry.Object, group, activeCount);
-                    subMeshes.Add(labelSubMesh);
-                }
-
-                // Reuse the slot's Mesh object across bakes rather than destroying and re-allocating a native mesh per rename
-                Mesh bakedMesh = labelSubMesh.Mesh;
-                if (bakedMesh == null)
-                {
-                    bakedMesh = new Mesh { name = $"DistrictGroupsLabelMesh_{group.Index}_{activeCount}" };
-                    labelSubMesh.Mesh = bakedMesh;
-                    labelSubMesh.Filter.sharedMesh = bakedMesh;
-                }
-
-                FillMeshFromTMPMeshInfo(bakedMesh, meshInfo, out Vector2[] originalUv2);
-                labelSubMesh.BakedUv2 = originalUv2;
-                labelSubMesh.ScaledUv2 = labelSubMesh.ScaledUv2 != null && labelSubMesh.ScaledUv2.Length == originalUv2.Length
-                    ? labelSubMesh.ScaledUv2
-                    : new Vector2[originalUv2.Length];
-
-                if (i == 0)
-                {
-                    labelSubMesh.Renderer.sharedMaterial = m_LabelMaterial;
-                }
-                else
-                {
-                    if (labelSubMesh.Material == null)
-                    {
-                        labelSubMesh.Material = new Material(m_LabelMaterial) { name = $"DistrictGroupsLabelMaterial_{group.Index}_{activeCount}" };
-                    }
-                    CopyAtlasParameters(meshInfo.material, labelSubMesh.Material);
-                    labelSubMesh.Renderer.sharedMaterial = labelSubMesh.Material;
-                }
-
-                activeCount++;
-            }
-
-            // Fewer submeshes than before; drop the now-unused trailing ones rather than leaving stale hidden GameObjects/materials around
-            for (int i = subMeshes.Count - 1; i >= activeCount; i--)
-            {
-                DestroyLabelSubMesh(subMeshes[i]);
-                subMeshes.RemoveAt(i);
-            }
-
-            entry.Name = name;
-            // The freshly baked uv2 is back at unscaled calibration - force DrawGroupLabels to
-            // re-apply the current camera-distance scale on its next pass.
-            entry.LastAppliedScale = 0f;
+            return 1;
         }
 
-        private static LabelSubMesh CreateLabelSubMesh(GameObject parent, Entity group, int index)
+        // The district prefab's own name color, which vanilla multiplies into every glyph
+        private Color32 ResolveNameColor()
         {
-            GameObject subMeshObject = new GameObject($"Label_{group.Index}_SubMesh{index}");
-            subMeshObject.layer = kOverlayLabelLayer; // picked up by the CompositePass.cs DrawRenderersCustomPass, not the normal camera pass
-            subMeshObject.transform.SetParent(parent.transform, worldPositionStays: false);
-            subMeshObject.transform.localPosition = Vector3.zero;
-
-            MeshFilter filter = subMeshObject.AddComponent<MeshFilter>();
-            MeshRenderer renderer = subMeshObject.AddComponent<MeshRenderer>();
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-
-            return new LabelSubMesh
+            foreach (Entity district in m_DistrictSnapshots.Keys)
             {
-                Object = subMeshObject,
-                Filter = filter,
-                Renderer = renderer,
-                Mesh = null,
-                Material = null,
-                BakedUv2 = null,
-                ScaledUv2 = null,
-            };
+                if (!EntityManager.Exists(district) || !EntityManager.HasComponent<PrefabRef>(district))
+                {
+                    continue;
+                }
+                Entity prefab = EntityManager.GetComponentData<PrefabRef>(district).m_Prefab;
+                if (EntityManager.HasComponent<AreaNameData>(prefab))
+                {
+                    return EntityManager.GetComponentData<AreaNameData>(prefab).m_Color;
+                }
+            }
+            return AreaNameData.GetDefaults().m_Color;
         }
 
-        private static void FillMeshFromTMPMeshInfo(Mesh mesh, in TMP_MeshInfo meshInfo, out Vector2[] originalUv2)
+        private void WriteNameMesh(
+            List<List<Vector3>> positions,
+            List<List<Color32>> colors,
+            List<List<Vector2>> uv0,
+            List<List<Vector2>> uv1,
+            List<List<Vector3>> anchors,
+            Bounds3 anchorBounds)
         {
-            int vertexCount = meshInfo.vertexCount;
-            if (vertexCount <= 0)
+            if (m_NameMesh == null)
             {
-                mesh.Clear();
-                originalUv2 = System.Array.Empty<Vector2>();
-                return;
+                m_NameMesh = new Mesh { name = "DistrictGroupsNames" };
             }
-            int indexCount = (vertexCount >> 2) * 6; // 4 vertices + 6 indices (2 triangles) per glyph quad
-            Vector3[] vertices = new Vector3[vertexCount];
-            Vector2[] uvs0 = new Vector2[vertexCount];
-            Vector2[] uvs2 = new Vector2[vertexCount];
-            Color32[] colors32 = new Color32[vertexCount];
-            int[] triangles = new int[indexCount];
-            System.Array.Copy(meshInfo.vertices, 0, vertices, 0, vertexCount);
-            System.Array.Copy(meshInfo.uvs0, 0, uvs0, 0, vertexCount);
-            System.Array.Copy(meshInfo.uvs2, 0, uvs2, 0, vertexCount);
-            System.Array.Copy(meshInfo.colors32, 0, colors32, 0, vertexCount);
-            System.Array.Copy(meshInfo.triangles, 0, triangles, 0, indexCount);
 
+            List<Vector3> allPositions = new List<Vector3>();
+            List<Color32> allColors = new List<Color32>();
+            List<Vector2> allUv0 = new List<Vector2>();
+            List<Vector2> allUv1 = new List<Vector2>();
+            List<Vector3> allAnchors = new List<Vector3>();
+            m_NameSubMeshVertexCounts.Clear();
+            for (int i = 0; i < m_NameMaterials.Count; i++)
+            {
+                bool hasVertices = i < positions.Count;
+                m_NameSubMeshVertexCounts.Add(hasVertices ? positions[i].Count : 0);
+                if (hasVertices)
+                {
+                    allPositions.AddRange(positions[i]);
+                    allColors.AddRange(colors[i]);
+                    allUv0.AddRange(uv0[i]);
+                    allUv1.AddRange(uv1[i]);
+                    allAnchors.AddRange(anchors[i]);
+                }
+            }
+
+            // The shader reads uv1 as TMP's SDF scale data and uv2 as each glyph's world anchor
+            Mesh mesh = m_NameMesh;
             mesh.Clear();
-            if (vertexCount > 65535)
-            {
-                mesh.indexFormat = IndexFormat.UInt32;
-            }
-            mesh.vertices = vertices;
-            mesh.uv = uvs0;
-            mesh.uv2 = uvs2;
-            mesh.colors32 = colors32;
-            mesh.triangles = triangles;
-            mesh.RecalculateBounds();
+            mesh.indexFormat = allPositions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(allPositions);
+            mesh.SetColors(allColors);
+            mesh.SetUVs(0, allUv0);
+            mesh.SetUVs(1, allUv1);
+            mesh.SetUVs(2, allAnchors);
+            mesh.subMeshCount = m_NameMaterials.Count;
 
-            originalUv2 = uvs2;
-        }
-
-        // swaps in the fallback font's own atlas texture on our shared-template clone,
-        // so a fallback-serviced submesh samples the right atlas instead of the primary font's.
-        private static void CopyAtlasParameters(Material source, Material target)
-        {
-            if (source == null || target == null)
+            int baseVertex = 0;
+            for (int i = 0; i < m_NameSubMeshVertexCounts.Count; i++)
             {
-                return;
-            }
-            target.mainTexture = source.mainTexture;
-            CopyFloatIfPresent(source, target, "_GradientScale");
-            CopyFloatIfPresent(source, target, "_TextureWidth");
-            CopyFloatIfPresent(source, target, "_TextureHeight");
-        }
-
-        private static void CopyFloatIfPresent(Material source, Material target, string property)
-        {
-            if (source.HasProperty(property) && target.HasProperty(property))
-            {
-                target.SetFloat(property, source.GetFloat(property));
-            }
-        }
-
-        private static void DestroyLabelSubMesh(LabelSubMesh subMesh)
-        {
-            if (subMesh.Mesh != null)
-            {
-                Object.Destroy(subMesh.Mesh);
-            }
-            if (subMesh.Material != null)
-            {
-                Object.Destroy(subMesh.Material);
-            }
-            if (subMesh.Object != null)
-            {
-                Object.Destroy(subMesh.Object);
-            }
-        }
-
-        // Builds the primary font plus its fallback chain
-        private TMP_FontAsset ResolveOverlayFont()
-        {
-            if (!m_PrefabSystem.TryGetSingletonPrefab(m_OverlayConfigQuery, out OverlayConfigurationPrefab config)
-                || config.m_FontInfos == null || config.m_FontInfos.Length == 0)
-            {
-                Mod.log.Warn("Could not resolve OverlayConfigurationPrefab for label font, falling back to none;");
-                return null;
-            }
-
-            TMP_FontAsset primary = CreateFont(config.m_FontInfos[0]);
-            primary.fallbackFontAssetTable = new List<TMP_FontAsset>(config.m_FontInfos.Length - 1);
-            for (int i = 1; i < config.m_FontInfos.Length; i++)
-            {
-                primary.fallbackFontAssetTable.Add(CreateFont(config.m_FontInfos[i]));
-            }
-            return primary;
-        }
-
-        private static TMP_FontAsset CreateFont(FontInfo info)
-        {
-            TMP_FontAsset font = TMP_FontAsset.CreateFontAsset(
-                info.m_Font, info.m_SamplingPointSize, info.m_AtlasPadding,
-                GlyphRenderMode.SDFAA_HINTED, info.m_AtlasWidth, info.m_AtlasHeight);
-            font.material.SetFloat("_FaceDilate", 1f);
-            return font;
-        }
-
-        // Full spherical billboard - each label's rotation matches the camera's exactly, so it stands
-        // upright and faces the player head-on from any angle (yaw and pitch alike), unlike vanilla's
-        // district names which just lie flat on the ground.
-        private void DrawGroupLabels(bool shouldSample)
-        {
-            if (m_LabelEntries.Count == 0)
-            {
-                return;
-            }
-
-            if (!m_CameraUpdateSystem.TryGetLODParameters(out LODParameters lodParameters))
-            {
-                return;
-            }
-            float3 cameraPosition = new float3(
-                lodParameters.cameraPosition.x, lodParameters.cameraPosition.y, lodParameters.cameraPosition.z);
-
-            Camera activeCamera = m_CameraUpdateSystem.activeCamera;
-            if (activeCamera == null)
-            {
-                return;
-            }
-
-            // Matching the camera's rotation outright
-            Quaternion labelRotation = activeCamera.transform.rotation;
-
-            bool rotationChanged = !labelRotation.Equals(m_LastLabelCameraRotation);
-            bool cameraMoved = !cameraPosition.Equals(m_LastLabelCameraPosition);
-            if (!m_LabelTransformsDirty && !rotationChanged && !cameraMoved)
-            {
-                if (shouldSample)
+                int vertexCount = m_NameSubMeshVertexCounts[i];
+                int[] indices = new int[(vertexCount >> 2) * 6];
+                for (int quad = 0, index = 0; quad < vertexCount; quad += 4, index += 6)
                 {
-                    Mod.log.Debug($"Overlay label draw sample; camera_idle:True label_count:{m_LabelEntries.Count}");
+                    indices[index] = baseVertex + quad;
+                    indices[index + 1] = baseVertex + quad + 1;
+                    indices[index + 2] = baseVertex + quad + 2;
+                    indices[index + 3] = baseVertex + quad + 2;
+                    indices[index + 4] = baseVertex + quad + 3;
+                    indices[index + 5] = baseVertex + quad;
                 }
-                return;
+                mesh.SetTriangles(indices, i, calculateBounds: false);
+                baseVertex += vertexCount;
             }
 
-            System.Diagnostics.Stopwatch stopwatch = shouldSample ? System.Diagnostics.Stopwatch.StartNew() : null;
-            float minScale = float.MaxValue;
-            float maxScale = float.MinValue;
-
-            bool applyRotation = rotationChanged || m_LabelTransformsDirty;
-            foreach (LabelEntry entry in m_LabelEntries.Values)
-            {
-                if (applyRotation)
-                {
-                    entry.Transform.rotation = labelRotation;
-                }
-
-                float scale = AreaUtils.CalculateLabelScale(cameraPosition, entry.Position);
-
-                // The transform scale and the uv2 SDF recalibration are gated together so they can never drift apart.
-                if (math.abs(scale - entry.LastAppliedScale) > kLabelScaleRescaleEpsilon * entry.LastAppliedScale)
-                {
-                    entry.Transform.localScale = new Vector3(scale, scale, scale);
-                    ApplyLabelSdfScale(entry, scale);
-                    entry.LastAppliedScale = scale;
-                }
-
-                if (shouldSample)
-                {
-                    minScale = math.min(minScale, scale);
-                    maxScale = math.max(maxScale, scale);
-                }
-            }
-
-            m_LastLabelCameraPosition = cameraPosition;
-            m_LastLabelCameraRotation = labelRotation;
-            m_LabelTransformsDirty = false;
-
-            if (shouldSample)
-            {
-                stopwatch.Stop();
-                Mod.log.Debug($"Overlay label draw sample; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} " +
-                    $"label_count:{m_LabelEntries.Count} camera_x:{cameraPosition.x:F1} camera_y:{cameraPosition.y:F1} camera_z:{cameraPosition.z:F1} " +
-                    $"scale_min:{minScale:F3} scale_max:{maxScale:F3}");
-            }
+            // Vertices sit around the origin and are only moved to their anchors on the GPU, so bounds come from the anchors
+            bool hasAnchors = math.all(anchorBounds.max >= anchorBounds.min);
+            Bounds bounds = hasAnchors ? RenderingUtils.ToBounds(anchorBounds) : new Bounds(Vector3.zero, Vector3.zero);
+            bounds.Expand(kLabelBoundsMargin * 2f);
+            mesh.bounds = bounds;
         }
 
-        // Replicates TMPro.TextMeshPro.UpdateSDFScale's own per-vertex uv2.y rewrite
-        private static void ApplyLabelSdfScale(LabelEntry entry, float scale)
+        // Draws each font atlas's slice of the name mesh for one camera
+        private void DrawGroupLabels(Camera camera)
         {
-            foreach (LabelSubMesh subMesh in entry.SubMeshes)
+            for (int i = 0; i < m_NameSubMeshVertexCounts.Count; i++)
             {
-                if (subMesh.Mesh == null || subMesh.BakedUv2 == null)
+                if (m_NameSubMeshVertexCounts[i] == 0)
                 {
                     continue;
                 }
-
-                Vector2[] bakedUv2 = subMesh.BakedUv2;
-                Vector2[] scaledUv2 = subMesh.ScaledUv2;
-                for (int i = 0; i < scaledUv2.Length; i++)
-                {
-                    scaledUv2[i] = new Vector2(bakedUv2[i].x, bakedUv2[i].y * scale);
-                }
-                subMesh.Mesh.uv2 = scaledUv2;
+                Graphics.DrawMesh(m_NameMesh, Matrix4x4.identity, m_NameMaterials[i], 0, camera, i, null, castShadows: false, receiveShadows: false);
             }
         }
 
-        // Standing memory footprint estimate for the label subsystem
-        private void LogLabelMemorySample()
+        // Drops the per-city names while keeping the materials, so nothing stale draws before the next rebuild
+        private void ReleaseLabelData()
         {
-            long meshBytes = 0;
-            foreach (LabelEntry entry in m_LabelEntries.Values)
+            m_NameSubMeshVertexCounts.Clear();
+            if (m_NameMesh != null)
             {
-                foreach (LabelSubMesh subMesh in entry.SubMeshes)
-                {
-                    if (subMesh.Mesh != null)
-                    {
-                        meshBytes += EstimateLabelMeshBytes(subMesh);
-                    }
-                }
-            }
-
-            long atlasBytes = 0;
-            int atlasCount = 0;
-            if (m_LabelBaker != null && m_LabelBaker.font != null)
-            {
-                atlasBytes += EstimateFontAtlasBytes(m_LabelBaker.font, ref atlasCount);
-                if (m_LabelBaker.font.fallbackFontAssetTable != null)
-                {
-                    foreach (TMP_FontAsset fallback in m_LabelBaker.font.fallbackFontAssetTable)
-                    {
-                        atlasBytes += EstimateFontAtlasBytes(fallback, ref atlasCount);
-                    }
-                }
-            }
-
-            Mod.log.Debug($"Overlay label memory sample; label_count:{m_LabelEntries.Count} mesh_bytes:{meshBytes} " +
-                $"atlas_count:{atlasCount} atlas_bytes:{atlasBytes} total_bytes:{meshBytes + atlasBytes}");
-        }
-
-        private static long EstimateLabelMeshBytes(LabelSubMesh subMesh)
-        {
-            long vertexBytes = (long)subMesh.Mesh.vertexCount * (12 + 8 + 8 + 4); // position, uv0, uv2, color32
-            long indexBytes = subMesh.Mesh.GetIndexCount(0) * 2; // TMP glyph meshes use 16-bit indices
-            long sdfScaleBytes = (subMesh.BakedUv2?.Length ?? 0) * 8L * 2; // BakedUv2 + ScaledUv2, Vector2 each
-            return vertexBytes + indexBytes + sdfScaleBytes;
-        }
-
-        private static long EstimateFontAtlasBytes(TMP_FontAsset font, ref int atlasCount)
-        {
-            if (font == null || font.atlasTextures == null)
-            {
-                return 0;
-            }
-            long bytes = 0;
-            int count = math.min(font.atlasTextureCount, font.atlasTextures.Length);
-            for (int i = 0; i < count; i++)
-            {
-                Texture2D atlas = font.atlasTextures[i];
-                if (atlas == null)
-                {
-                    continue;
-                }
-                atlasCount++;
-                bytes += (long)atlas.width * atlas.height * EstimateBytesPerPixel(atlas.format);
-            }
-            return bytes;
-        }
-
-        private static int EstimateBytesPerPixel(TextureFormat format)
-        {
-            switch (format)
-            {
-                case TextureFormat.Alpha8:
-                case TextureFormat.R8:
-                    return 1;
-                case TextureFormat.RG16:
-                    return 2;
-                case TextureFormat.RGBA32:
-                case TextureFormat.ARGB32:
-                    return 4;
-                default:
-                    return 4; // unknown format - assume the worst case rather than under-report
+                m_NameMesh.Clear();
             }
         }
 
-        private void DestroyLabelEntry(Entity group)
+        private void DestroyLabelResources()
         {
-            if (m_LabelEntries.TryGetValue(group, out LabelEntry entry))
-            {
-                foreach (LabelSubMesh subMesh in entry.SubMeshes)
-                {
-                    DestroyLabelSubMesh(subMesh);
-                }
-                if (entry.Object != null)
-                {
-                    Object.Destroy(entry.Object);
-                }
-                m_LabelEntries.Remove(group);
-            }
-        }
+            ReleaseLabelData();
 
-        private void DestroyLabelEntries()
-        {
-            foreach (LabelEntry entry in m_LabelEntries.Values)
+            if (m_NameMesh != null)
             {
-                foreach (LabelSubMesh subMesh in entry.SubMeshes)
-                {
-                    DestroyLabelSubMesh(subMesh);
-                }
-                if (entry.Object != null)
-                {
-                    Object.Destroy(entry.Object);
-                }
+                Object.Destroy(m_NameMesh);
+                m_NameMesh = null;
             }
-            m_LabelEntries.Clear();
-        }
+            foreach (Material material in m_NameMaterials)
+            {
+                Object.Destroy(material);
+            }
+            m_NameMaterials.Clear();
+            m_AppliedLabelQueueOffset = int.MinValue;
 
-        private void DestroyLabelRoot()
-        {
-            DestroyLabelEntries();
-            if (m_LabelRoot != null)
-            {
-                Object.Destroy(m_LabelRoot);
-                m_LabelRoot = null;
-            }
-            if (m_LabelBakerObject != null)
-            {
-                Object.Destroy(m_LabelBakerObject);
-                m_LabelBakerObject = null;
-                m_LabelBaker = null;
-            }
-            if (m_LabelMaterial != null)
-            {
-                Object.Destroy(m_LabelMaterial);
-                m_LabelMaterial = null;
-            }
+            // The template is vanilla's own prefab material, so it's only forgotten, never destroyed
+            m_NameTemplate = null;
+            m_LabelsFailed = false;
         }
     }
 }
