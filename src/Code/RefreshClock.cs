@@ -21,7 +21,7 @@ namespace DistrictGroups
         // The district and group captures every overlay subsystem reads
         OverlaySnapshot = 2,
 
-        // The overlay's fill meshes and stripe textures
+        // The overlay's fill and border triangles
         OverlayFill = 3,
 
         // The overlay's baked group-name labels

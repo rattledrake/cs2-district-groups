@@ -11,15 +11,22 @@ namespace DistrictGroups
     public partial class DistrictGroupOverlaySystem
     {
         /*
-            The game issues its own district name draws from the render pipeline's context callback,
+            The game issues its own district draws from the render pipeline's context callback,
             once per game camera, so ours are issued the same way to land in the same passes.
         */
         private void RenderNativeOverlay(ScriptableRenderContext context, List<Camera> cameras)
         {
+            bool hasFill = m_FillActive && m_FillTriangleBuffer != null;
             bool hasLabels = m_LabelsActive && m_NameMesh != null;
-            if (!hasLabels || m_RenderingSystem.hideOverlay)
+            bool hasAnything = hasFill || hasLabels;
+            if (!hasAnything || m_RenderingSystem.hideOverlay)
             {
                 return;
+            }
+
+            if (hasFill)
+            {
+                m_FillMaterial.SetBuffer(kAreaTriangleBufferId, m_FillTriangleBuffer);
             }
 
             foreach (Camera camera in cameras)
@@ -28,7 +35,15 @@ namespace DistrictGroups
                 {
                     continue;
                 }
-                DrawGroupLabels(camera);
+
+                if (hasFill)
+                {
+                    DrawGroupFill(camera);
+                }
+                if (hasLabels)
+                {
+                    DrawGroupLabels(camera);
+                }
             }
         }
 

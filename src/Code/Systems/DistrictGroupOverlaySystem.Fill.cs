@@ -1,297 +1,516 @@
 using System.Collections.Generic;
+using System.Reflection;
+using Colossal.Mathematics;
+using Game.Areas;
+using Game.Common;
+using Game.Prefabs;
+using Game.Rendering;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.HighDefinition;
 
 namespace DistrictGroups
 {
     public partial class DistrictGroupOverlaySystem
     {
+        /*
+            The game's area shader reads one of these per triangle from a structured buffer. The game's own
+            declaration is private, so this one has to match it field for field, and it's checked against the
+            original by reflection before anything is drawn.
+        */
+        private struct FillTriangleData
+        {
+            public Vector3 m_APos;
+            public Vector3 m_BPos;
+            public Vector3 m_CPos;
+            public Vector2 m_APrevXZ;
+            public Vector2 m_BPrevXZ;
+            public Vector2 m_CPrevXZ;
+            public Vector2 m_ANextXZ;
+            public Vector2 m_BNextXZ;
+            public Vector2 m_CNextXZ;
+            public Vector2 m_YMinMax;
+            public Vector4 m_FillColor;
+            public Vector4 m_EdgeColor;
+            public float m_Highlight;
+        }
+
+        // One triangle corner, with the outline segments the shader draws its border along
+        private struct FillCorner
+        {
+            public float3 m_Position;
+            public float2 m_PrevXZ;
+            public float2 m_NextXZ;
+
+            // Which side of the uncut triangle the edge leaving this corner lies on; -1 is a stripe cut
+            public int m_Side;
+        }
+
+        // One side of an uncut triangle, and the outline segment it covers when it lies on the district's outline
+        private struct FillSide
+        {
+            public bool m_IsOutline;
+            public float2 m_FromXZ;
+            public float2 m_ToXZ;
+        }
+
+        // Keeps the fill and border current with the snapshot and settings, and lets the render hook draw them
         private void UpdateFill(bool shouldSample)
         {
-            EnsureFillRoot();
-
-            bool useTransparency = Mod.Settings?.OverlayFillUseTransparency ?? Setting.kDefaultOverlayFillUseTransparency;
-            if (useTransparency != m_FillBuiltTransparent)
+            int borderWidth = Mod.Settings?.OverlayBorderWidth ?? Setting.kDefaultOverlayBorderWidth;
+            bool borderWidthChanged = borderWidth != m_AppliedBorderWidth;
+            if (borderWidthChanged)
             {
-                ApplyFillTransparency(useTransparency);
-                m_FillBuiltTransparent = useTransparency;
+                ApplyBorderWidth(borderWidth);
+                m_AppliedBorderWidth = borderWidth;
             }
 
-            int saturationSetting = Mathf.Clamp(
+            int saturation = Mathf.Clamp(
                 Mod.Settings?.OverlayFillSaturationPercent ?? Setting.kDefaultOverlayFillSaturationPercent,
                 0,
                 100);
+            int borderTransparency = Mathf.Clamp(
+                Mod.Settings?.OverlayBorderTransparency ?? Setting.kDefaultOverlayBorderTransparency,
+                0,
+                100);
+            bool useTransparency = Mod.Settings?.OverlayFillUseTransparency ?? Setting.kDefaultOverlayFillUseTransparency;
 
             bool geometryDirty = (m_DirtyFlags & OverlayDirtyFlags.FillGeometry) != 0;
-            bool saturationDirty = saturationSetting != m_FillBuiltSaturationPercent;
-            if (RefreshClock.CanClean(RefreshPhase.OverlayFill, geometryDirty))
+            bool colorsDirty = saturation != m_FillBuiltSaturationPercent
+                || borderTransparency != m_FillBuiltBorderTransparency
+                || useTransparency != m_FillBuiltTransparent;
+            if (RefreshClock.CanClean(RefreshPhase.OverlayFill, geometryDirty || colorsDirty))
             {
-                RebuildFillObjects(saturationSetting);
+                RebuildFillTriangles(saturation, borderTransparency, useTransparency);
                 m_DirtyFlags &= ~OverlayDirtyFlags.FillGeometry;
-                m_FillBuiltSaturationPercent = saturationSetting;
-            }
-            else if (saturationDirty && !geometryDirty)
-            {
-                RecolorFillObjects(saturationSetting);
-                m_FillBuiltSaturationPercent = saturationSetting;
+                m_FillBuiltSaturationPercent = saturation;
+                m_FillBuiltBorderTransparency = borderTransparency;
+                m_FillBuiltTransparent = useTransparency;
             }
 
             if (!m_FillActive)
             {
                 m_FillActive = true;
-                m_FillRoot.SetActive(true);
                 Mod.log.Debug("Group overlay fill toggled; active:True");
             }
 
             if (shouldSample)
             {
-                LogFillMemorySample();
+                int triangleCount = m_FillTriangleBuffer?.count ?? 0;
+                Mod.log.Debug($"Overlay fill sample; triangle_count:{triangleCount} " +
+                    $"buffer_bytes:{(long)triangleCount * UnsafeUtility.SizeOf<FillTriangleData>()}");
             }
-        }
-
-        // Standing memory footprint estimate of the currently-live fill objects
-        private void LogFillMemorySample()
-        {
-            long totalMeshBytes = 0;
-            long totalTextureBytes = 0;
-            foreach (FillEntry entry in m_FillEntries.Values)
-            {
-                bool hasUV = entry.Texture != null;
-                if (entry.Mesh != null)
-                {
-                    totalMeshBytes += EstimateMeshBytes(entry.Mesh.vertexCount, (int)entry.Mesh.GetIndexCount(0), hasUV);
-                }
-                totalTextureBytes += EstimateTextureBytes(entry.Texture);
-            }
-
-            Mod.log.Debug($"Overlay fill memory sample; fill_count:{m_FillEntries.Count} " +
-                $"mesh_bytes:{totalMeshBytes} texture_bytes:{totalTextureBytes} total_bytes:{totalMeshBytes + totalTextureBytes}");
         }
 
         private void DisableFill()
         {
             m_FillActive = false;
-            if (m_FillRoot != null)
-            {
-                m_FillRoot.SetActive(false);
-            }
             Mod.log.Debug("Group overlay fill toggled; active:False");
         }
 
-        private void EnsureFillRoot()
+        // Clones the District area type's own material, and creates the mesh and arguments it's drawn with
+        private bool CreateFillResources()
         {
-            if (m_FillRoot != null)
-            {
-                return;
-            }
-
-            m_FillRoot = new GameObject("DistrictGroupsFillRoot");
-            // Nothing else ever writes this transform, so the height offset is applied once here
-            ApplyFillHeightOffset();
-
-            Shader shader = Shader.Find("HDRP/Unlit");
-            m_FillMaterial = new Material(shader) { name = "DistrictGroupsFillMaterial" };
-
-            bool useTransparency = Mod.Settings?.OverlayFillUseTransparency ?? Setting.kDefaultOverlayFillUseTransparency;
-            ApplyFillTransparency(useTransparency);
-            m_FillBuiltTransparent = useTransparency;
-
-            Mod.log.Debug($"Group overlay, fill material ready; shader:{shader?.name ?? "<null>"} transparent:{useTransparency}");
-        }
-
-        private void ApplyFillTransparency(bool transparent)
-        {
-            HDMaterial.SetSurfaceType(m_FillMaterial, transparent);
-            if (transparent)
-            {
-                m_FillMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                m_FillMaterial.SetInt("_ZWrite", 0);
-                m_FillMaterial.SetInt("_SrcBlend", (int)BlendMode.One);
-                m_FillMaterial.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                m_FillMaterial.SetInt("_AlphaSrcBlend", (int)BlendMode.Zero);
-                m_FillMaterial.SetInt("_AlphaDstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            }
-            else
-            {
-                m_FillMaterial.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                m_FillMaterial.SetInt("_ZWrite", 1);
-                m_FillMaterial.SetInt("_SrcBlend", (int)BlendMode.One);
-                m_FillMaterial.SetInt("_DstBlend", (int)BlendMode.Zero);
-            }
-
-            // Pushes the fill into HDRP's after-post-process render queue,
-            // so it composites in after desaturation Volume instead of being subject to it
-            HDMaterial.SetRenderingPass(m_FillMaterial, HDMaterial.RenderingPass.AfterPostProcess);
-        }
-
-        // Mesh vertices are baked with each district's raw node height, the fixed offset lives entirely on the root's transform instead,
-        private void ApplyFillHeightOffset()
-        {
-            Vector3 position = m_FillRoot.transform.position;
-            if (!Mathf.Approximately(position.y, kOverlayHeightOffset))
-            {
-                m_FillRoot.transform.position = new Vector3(position.x, kOverlayHeightOffset, position.z);
-            }
-        }
-
-        // Keyed incremental diff of m_FillEntries against the snapshot
-        private void RebuildFillObjects(int saturationSetting)
-        {
-            bool debugLogging = Mod.log.isDebugEnabled;
-            System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
-
-            float actualSaturationPercent = MapFillSaturationPercent(saturationSetting);
-            float saturation = actualSaturationPercent / 100f;
-            bool saturationDirty = saturationSetting != m_FillBuiltSaturationPercent;
-
-            // Districts that left the snapshot
-            m_FillStaleDistrictsScratch.Clear();
-            foreach (Entity district in m_FillEntries.Keys)
-            {
-                if (!m_DistrictSnapshots.ContainsKey(district))
-                {
-                    m_FillStaleDistrictsScratch.Add(district);
-                }
-            }
-            foreach (Entity district in m_FillStaleDistrictsScratch)
-            {
-                DestroyFillEntry(district);
-            }
-
-            int totalVertices = 0;
-            int createdCount = 0;
-            int recoloredCount = 0;
-            foreach (KeyValuePair<Entity, DistrictSnapshot> row in m_DistrictSnapshots)
-            {
-                Entity district = row.Key;
-                DistrictSnapshot snapshot = row.Value;
-                List<Color> lightened = GetLightenedColors(snapshot.Colors, saturationSetting, saturation);
-
-                if (m_FillEntries.TryGetValue(district, out FillEntry entry))
-                {
-                    // A color-count change flips the texture-vs-flat-tint path, so it recreates the entry like a polygon change does
-                    if (entry.PolygonHash == snapshot.PolygonHash && entry.BuiltColors.Count == snapshot.Colors.Count)
-                    {
-                        bool colorsChanged = !ColorsMatch(entry.BuiltColors, snapshot.Colors);
-                        if (colorsChanged || saturationDirty)
-                        {
-                            ApplyFillColors(entry, lightened);
-                            if (colorsChanged)
-                            {
-                                entry.BuiltColors.Clear();
-                                entry.BuiltColors.AddRange(snapshot.Colors);
-                            }
-                            recoloredCount++;
-                        }
-                        continue;
-                    }
-                    DestroyFillEntry(district);
-                }
-
-                totalVertices += CreateFillObject(district, snapshot, lightened);
-                createdCount++;
-            }
-
-            if (debugLogging)
-            {
-                stopwatch.Stop();
-                Mod.log.Debug($"Group overlay, rebuilt fill meshes; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} " +
-                    $"fill_count:{m_FillEntries.Count} created_count:{createdCount} recolored_count:{recoloredCount} " +
-                    $"stale_count:{m_FillStaleDistrictsScratch.Count} vertex_count:{totalVertices} " +
-                    $"saturation_setting:{saturationSetting} saturation_actual_percent:{actualSaturationPercent:F1}");
-            }
-        }
-
-        // Lightened variants of a district's raw colors via m_LightenedColorCache
-        private List<Color> GetLightenedColors(List<Color> baseColors, int saturationSetting, float saturation)
-        {
-            if (m_LightenedCacheSaturationPercent != saturationSetting)
-            {
-                m_LightenedColorCache.Clear();
-                m_LightenedCacheSaturationPercent = saturationSetting;
-            }
-
-            var lightened = new List<Color>(baseColors.Count);
-            foreach (Color baseColor in baseColors)
-            {
-                if (!m_LightenedColorCache.TryGetValue(baseColor, out Color lightenedColor))
-                {
-                    lightenedColor = Lighten(baseColor, saturation, kFillVibrancy);
-                    m_LightenedColorCache[baseColor] = lightenedColor;
-                }
-                lightened.Add(lightenedColor);
-            }
-            return lightened;
-        }
-
-        private static bool ColorsMatch(List<Color> a, List<Color> b)
-        {
-            if (a.Count != b.Count)
+            if (!TriangleLayoutMatches())
             {
                 return false;
             }
-            for (int i = 0; i < a.Count; i++)
+
+            AreaTypePrefab districtType = FindAreaTypePrefab(AreaType.District);
+            if (districtType == null || districtType.m_Material == null)
             {
-                if (a[i] != b[i])
-                {
-                    return false;
-                }
+                Mod.log.Warn("Group fill unavailable, no District area type material found");
+                return false;
             }
+
+            bool hasOutlineSettings = !m_AreaOutlineSettingsQuery.IsEmptyIgnoreFilter;
+            m_BorderHeightFalloff = hasOutlineSettings
+                ? m_AreaOutlineSettingsQuery.GetSingleton<AreaOutlineSettingsData>().m_OutlineHeightFalloff
+                : kDefaultBorderHeightFalloff;
+
+            m_FillMaterial = new Material(districtType.m_Material) { name = "DistrictGroupsFillMaterial" };
+            m_FillVolumeMesh = CreateFillVolumeMesh();
+            m_FillArgsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+
+            Mod.log.Info($"Group fill material ready; shader:{m_FillMaterial.shader?.name ?? "<null>"} " +
+                $"render_queue:{m_FillMaterial.renderQueue} keywords:{string.Join("|", m_FillMaterial.shaderKeywords)} " +
+                $"height_falloff:{m_BorderHeightFalloff} outline_settings_found:{hasOutlineSettings}");
             return true;
         }
 
-        // Updates the colors applied to fill textures
-        private void RecolorFillObjects(int saturationSetting)
+        // Whether FillTriangleData still lines up with the game's private copy
+        private static bool TriangleLayoutMatches()
+        {
+            System.Type vanillaType = typeof(AreaBufferSystem).GetNestedType("AreaTriangleData", BindingFlags.NonPublic);
+            if (vanillaType == null)
+            {
+                Mod.log.Warn("Group fill unavailable, vanilla triangle struct not found");
+                return false;
+            }
+
+            FieldInfo[] vanillaFields = vanillaType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            FieldInfo[] ownFields = typeof(FillTriangleData).GetFields(BindingFlags.Instance | BindingFlags.Public);
+            int vanillaSize = UnsafeUtility.SizeOf(vanillaType);
+            int ownSize = UnsafeUtility.SizeOf<FillTriangleData>();
+
+            bool matches = vanillaFields.Length == ownFields.Length && vanillaSize == ownSize;
+            for (int i = 0; matches && i < vanillaFields.Length; i++)
+            {
+                matches = vanillaFields[i].Name == ownFields[i].Name && vanillaFields[i].FieldType == ownFields[i].FieldType;
+            }
+
+            if (!matches)
+            {
+                string vanillaLayout = string.Join("|", System.Array.ConvertAll(vanillaFields, f => $"{f.Name}:{f.FieldType.Name}"));
+                Mod.log.Warn($"Group fill unavailable, vanilla triangle layout changed; vanilla_size:{vanillaSize} own_size:{ownSize} vanilla_fields:{vanillaLayout}");
+            }
+            return matches;
+        }
+
+        /*
+            The shader takes the border width in meters as its second parameter. The first is always an eighth
+            of it and the last is always 1 for the game's own districts, so both are kept that way.
+        */
+        private void ApplyBorderWidth(float width)
+        {
+            m_FillMaterial.SetVector(kAreaParametersId, new Vector4(width * 0.125f, width, m_BorderHeightFalloff, 1f));
+            Mod.log.Debug($"Group border width applied; width:{width}");
+        }
+
+        // Collects every snapshot district's triangles in its groups' colors, and uploads them for drawing
+        private void RebuildFillTriangles(int saturationSetting, int borderTransparency, bool useTransparency)
         {
             bool debugLogging = Mod.log.isDebugEnabled;
             System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
 
-            float actualSaturationPercent = MapFillSaturationPercent(saturationSetting);
-            float saturation = actualSaturationPercent / 100f;
+            float saturation = MapFillSaturationPercent(saturationSetting) / 100f;
+            float borderOpacity = 1f - borderTransparency / 100f;
+            Bounds3 bounds = new Bounds3(float.MaxValue, float.MinValue);
+            m_FillTriangles.Clear();
 
-            int recoloredCount = 0;
-            foreach (KeyValuePair<Entity, FillEntry> entry in m_FillEntries)
+            int districtCount = 0;
+            int mixedCount = 0;
+            foreach (KeyValuePair<Entity, DistrictSnapshot> row in m_DistrictSnapshots)
             {
-                if (!m_DistrictSnapshots.TryGetValue(entry.Key, out DistrictSnapshot snapshot))
+                // A cached district can still die between snapshot rebuilds
+                Entity district = row.Key;
+                bool isReadable = EntityManager.Exists(district)
+                    && !EntityManager.HasComponent<Deleted>(district)
+                    && EntityManager.HasBuffer<Game.Areas.Node>(district)
+                    && EntityManager.HasBuffer<Game.Areas.Triangle>(district)
+                    && EntityManager.HasComponent<PrefabRef>(district);
+                if (!isReadable)
                 {
                     continue;
                 }
 
-                ApplyFillColors(entry.Value, GetLightenedColors(snapshot.Colors, saturationSetting, saturation));
-                recoloredCount++;
+                // The district prefab supplies the alphas and height margin, so a group's fill sits on the terrain the way a vanilla district does
+                Entity prefab = EntityManager.GetComponentData<PrefabRef>(district).m_Prefab;
+                float snapDistance = EntityManager.HasComponent<AreaGeometryData>(prefab)
+                    ? EntityManager.GetComponentData<AreaGeometryData>(prefab).m_SnapDistance
+                    : 0f;
+                Game.Prefabs.AreaColorData prefabColors = EntityManager.HasComponent<Game.Prefabs.AreaColorData>(prefab)
+                    ? EntityManager.GetComponentData<Game.Prefabs.AreaColorData>(prefab)
+                    : Game.Prefabs.AreaColorData.GetDefaults();
+                float fillAlpha = useTransparency ? ((Color)prefabColors.m_FillColor).a : 1f;
+                float borderAlpha = ((Color)prefabColors.m_EdgeColor).a * borderOpacity;
+
+                m_FillColors.Clear();
+                m_BorderColors.Clear();
+                foreach (Color groupColor in row.Value.Colors)
+                {
+                    Color fillColor = Lighten(groupColor, saturation, kFillVibrancy);
+                    fillColor.a = fillAlpha;
+                    Color borderColor = groupColor;
+                    borderColor.a = borderAlpha;
+                    m_FillColors.Add(fillColor.linear);
+                    m_BorderColors.Add(borderColor.linear);
+                }
+
+                AddDistrictTriangles(
+                    EntityManager.GetBuffer<Game.Areas.Node>(district, isReadOnly: true),
+                    EntityManager.GetBuffer<Game.Areas.Triangle>(district, isReadOnly: true),
+                    snapDistance * 2f,
+                    ref bounds);
+                districtCount++;
+                mixedCount += m_FillColors.Count > 1 ? 1 : 0;
             }
+
+            UploadFillTriangles(bounds);
 
             if (debugLogging)
             {
                 stopwatch.Stop();
-                Mod.log.Debug($"Group overlay, recolored fill meshes; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} recolored_count:{recoloredCount} saturation_setting:{saturationSetting} saturation_actual_percent:{actualSaturationPercent:F1}");
+                Mod.log.Debug($"Group overlay, rebuilt fill triangles; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} " +
+                    $"district_count:{districtCount} mixed_count:{mixedCount} triangle_count:{m_FillTriangles.Count} " +
+                    $"saturation_setting:{saturationSetting} border_transparency:{borderTransparency} use_transparency:{useTransparency}");
             }
         }
 
-        // Applies a district's colors to an already-built mesh/renderer
-        private void ApplyFillColors(FillEntry entry, List<Color> colors)
+        // Adds one district's triangles, cut into stripes when it has more than one color
+        private void AddDistrictTriangles(
+            DynamicBuffer<Game.Areas.Node> nodes,
+            DynamicBuffer<Game.Areas.Triangle> triangles,
+            float heightMargin,
+            ref Bounds3 bounds)
         {
-            MaterialPropertyBlock colorBlock = new MaterialPropertyBlock();
-            if (colors.Count > 1)
+            int last = nodes.Length - 1;
+            bool isMixed = m_FillColors.Count > 1;
+            for (int i = 0; i < triangles.Length; i++)
             {
-                if (entry.Texture == null)
+                int3 indices = triangles[i].m_Indices;
+                bool inRange = math.all(indices >= 0) && math.all(indices <= last);
+                if (!inRange)
                 {
-                    Mod.log.Warn($"Group overlay, fill recolor expected a texture but found none; object:{entry.Object?.name ?? "<null>"} color_count:{colors.Count}");
-                    return;
+                    continue;
                 }
-                entry.Texture.SetPixels(colors.ToArray());
-                entry.Texture.Apply(updateMipmaps: false, makeNoLongerReadable: false);
-                colorBlock.SetColor("_UnlitColor", Color.white);
-                colorBlock.SetTexture("_UnlitColorMap", entry.Texture);
+
+                m_FillCorners.Clear();
+                for (int corner = 0; corner < 3; corner++)
+                {
+                    int node = indices[corner];
+                    m_FillSides[corner] = GetFillSide(nodes, node, indices[(corner + 1) % 3]);
+                    m_FillCorners.Add(new FillCorner
+                    {
+                        m_Position = nodes[node].m_Position,
+                        m_PrevXZ = nodes[node == 0 ? last : node - 1].m_Position.xz,
+                        m_NextXZ = nodes[node == last ? 0 : node + 1].m_Position.xz,
+                        m_Side = corner,
+                    });
+                }
+
+                Bounds1 heightRange = triangles[i].m_HeightRange;
+                heightRange.min -= heightMargin;
+                heightRange.max += heightMargin;
+                if (isMixed)
+                {
+                    AddStripedTriangle(heightRange, ref bounds);
+                }
+                else
+                {
+                    AddFillTriangle(m_FillCorners[0], m_FillCorners[1], m_FillCorners[2], heightRange, 0, ref bounds);
+                }
             }
-            else
+        }
+
+        // Cuts the triangle in m_FillCorners along world-space stripes, cycling through the district's colors
+        private void AddStripedTriangle(Bounds1 heightRange, ref Bounds3 bounds)
+        {
+            float3 projections = new float3(
+                math.dot(m_FillCorners[0].m_Position.xz, kStripeDirection),
+                math.dot(m_FillCorners[1].m_Position.xz, kStripeDirection),
+                math.dot(m_FillCorners[2].m_Position.xz, kStripeDirection));
+            int firstStripe = (int)math.floor(math.cmin(projections) / kStripeWidth);
+            int lastStripe = (int)math.floor(math.cmax(projections) / kStripeWidth);
+            int colorCount = m_FillColors.Count;
+
+            for (int stripe = firstStripe; stripe <= lastStripe; stripe++)
             {
-                colorBlock.SetColor("_UnlitColor", colors[0]);
+                ClipToStripeEdge(m_FillCorners, m_StripeClipScratch, stripe * kStripeWidth, keepAbove: true);
+                ClipToStripeEdge(m_StripeClipScratch, m_StripeCorners, (stripe + 1) * kStripeWidth, keepAbove: false);
+
+                // Stripes are numbered in world space, so neighboring districts with the same groups line up
+                int colorIndex = ((stripe % colorCount) + colorCount) % colorCount;
+                for (int i = 1; i < m_StripeCorners.Count - 1; i++)
+                {
+                    AddFillTriangle(m_StripeCorners[0], m_StripeCorners[i], m_StripeCorners[i + 1], heightRange, colorIndex, ref bounds);
+                }
             }
-            entry.Renderer.SetPropertyBlock(colorBlock);
+        }
+
+        // The outline segment a triangle side covers, which it only does when it joins two consecutive nodes of the ring
+        private static FillSide GetFillSide(DynamicBuffer<Game.Areas.Node> nodes, int a, int b)
+        {
+            bool isForward = b == (a + 1) % nodes.Length;
+            bool isBackward = a == (b + 1) % nodes.Length;
+            if (!isForward && !isBackward)
+            {
+                return default;
+            }
+
+            return new FillSide
+            {
+                m_IsOutline = true,
+                m_FromXZ = nodes[isForward ? a : b].m_Position.xz,
+                m_ToXZ = nodes[isForward ? b : a].m_Position.xz,
+            };
+        }
+
+        /*
+            The shader draws the border along each corner's prev->corner and corner->next segments, and draws
+            none for a corner whose prev and next are its own position. A cut on the outline therefore reports
+            the outline segment it sits on, so the border carries on through it, and a cut inside the district
+            reports itself, so no border appears between stripes.
+        */
+        private void ClipToStripeEdge(List<FillCorner> input, List<FillCorner> output, float edge, bool keepAbove)
+        {
+            output.Clear();
+            float sign = keepAbove ? 1f : -1f;
+            for (int i = 0; i < input.Count; i++)
+            {
+                FillCorner current = input[i];
+                FillCorner next = input[(i + 1) % input.Count];
+                float currentDistance = (math.dot(current.m_Position.xz, kStripeDirection) - edge) * sign;
+                float nextDistance = (math.dot(next.m_Position.xz, kStripeDirection) - edge) * sign;
+                bool currentInside = currentDistance >= 0f;
+                bool nextInside = nextDistance >= 0f;
+
+                if (currentInside)
+                {
+                    output.Add(current);
+                }
+                if (currentInside == nextInside)
+                {
+                    continue;
+                }
+
+                float3 position = math.lerp(current.m_Position, next.m_Position, currentDistance / (currentDistance - nextDistance));
+                bool onOutline = current.m_Side >= 0 && m_FillSides[current.m_Side].m_IsOutline;
+                output.Add(new FillCorner
+                {
+                    m_Position = position,
+                    m_PrevXZ = onOutline ? m_FillSides[current.m_Side].m_FromXZ : position.xz,
+                    m_NextXZ = onOutline ? m_FillSides[current.m_Side].m_ToXZ : position.xz,
+
+                    // Leaving the stripe, the next edge runs along the cut; entering it, along the rest of this side
+                    m_Side = currentInside ? -1 : current.m_Side,
+                });
+            }
+        }
+
+        private void AddFillTriangle(
+            FillCorner a,
+            FillCorner b,
+            FillCorner c,
+            Bounds1 heightRange,
+            int colorIndex,
+            ref Bounds3 bounds)
+        {
+            float2 ab = b.m_Position.xz - a.m_Position.xz;
+            float2 ac = c.m_Position.xz - a.m_Position.xz;
+            bool isDegenerate = math.abs(ab.x * ac.y - ab.y * ac.x) < 1e-4f;
+            if (isDegenerate)
+            {
+                return;
+            }
+
+            Bounds3 triangleBounds = MathUtils.Bounds(new Triangle3(a.m_Position, b.m_Position, c.m_Position));
+            triangleBounds.min.y += heightRange.min;
+            triangleBounds.max.y += heightRange.max;
+            bounds |= triangleBounds;
+
+            m_FillTriangles.Add(new FillTriangleData
+            {
+                m_APos = a.m_Position,
+                m_BPos = b.m_Position,
+                m_CPos = c.m_Position,
+                m_APrevXZ = a.m_PrevXZ,
+                m_BPrevXZ = b.m_PrevXZ,
+                m_CPrevXZ = c.m_PrevXZ,
+                m_ANextXZ = a.m_NextXZ,
+                m_BNextXZ = b.m_NextXZ,
+                m_CNextXZ = c.m_NextXZ,
+                m_YMinMax = new Vector2(triangleBounds.min.y, triangleBounds.max.y),
+                m_FillColor = m_FillColors[colorIndex],
+                m_EdgeColor = m_BorderColors[colorIndex],
+                m_Highlight = 0f,
+            });
+        }
+
+        // Copies the collected triangles to the GPU, leaving no buffer at all when there's nothing to draw
+        private void UploadFillTriangles(Bounds3 bounds)
+        {
+            int count = m_FillTriangles.Count;
+            bool sizeChanged = m_FillTriangleBuffer != null && m_FillTriangleBuffer.count != count;
+            if (sizeChanged)
+            {
+                m_FillTriangleBuffer.Release();
+                m_FillTriangleBuffer = null;
+            }
+            if (count == 0)
+            {
+                return;
+            }
+
+            if (m_FillTriangleBuffer == null)
+            {
+                m_FillTriangleBuffer = new ComputeBuffer(count, UnsafeUtility.SizeOf<FillTriangleData>());
+            }
+            m_FillTriangleBuffer.SetData(m_FillTriangles);
+            m_FillBounds = RenderingUtils.ToBounds(bounds);
+
+            m_FillArgsBuffer.SetData(new[]
+            {
+                new GraphicsBuffer.IndirectDrawIndexedArgs
+                {
+                    indexCountPerInstance = m_FillVolumeMesh.GetIndexCount(0),
+                    instanceCount = (uint)count,
+                    startIndex = m_FillVolumeMesh.GetIndexStart(0),
+                    baseVertexIndex = m_FillVolumeMesh.GetBaseVertex(0),
+                },
+            });
+        }
+
+        // The unit prism instanced once per triangle, which the shader stretches over that triangle's height range
+        private static Mesh CreateFillVolumeMesh()
+        {
+            return new Mesh
+            {
+                name = "DistrictGroupsFillVolume",
+                vertices = new[]
+                {
+                    new Vector3(0f, 0f, 0f),
+                    new Vector3(0f, 0f, 1f),
+                    new Vector3(1f, 0f, 0f),
+                    new Vector3(0f, 1f, 0f),
+                    new Vector3(0f, 1f, 1f),
+                    new Vector3(1f, 1f, 0f),
+                },
+                triangles = new[]
+                {
+                    0, 2, 1,
+                    3, 4, 5,
+                    3, 0, 4,
+                    4, 0, 1,
+                    4, 1, 5,
+                    5, 1, 2,
+                    5, 2, 3,
+                    3, 2, 0,
+                },
+            };
+        }
+
+        // Draws every district's fill and border for one camera
+        private void DrawGroupFill(Camera camera)
+        {
+            RenderParams renderParams = new RenderParams(m_FillMaterial)
+            {
+                worldBounds = m_FillBounds,
+                camera = camera,
+            };
+            Graphics.RenderMeshIndirect(in renderParams, m_FillVolumeMesh, m_FillArgsBuffer, 1, 0);
+        }
+
+        // Content hash of every snapshot district's live node ring
+        private int HashDistrictBoundaries()
+        {
+            uint hash = 0;
+            foreach (Entity district in m_DistrictSnapshots.Keys)
+            {
+                if (!EntityManager.Exists(district) || !EntityManager.HasBuffer<Game.Areas.Node>(district))
+                {
+                    continue;
+                }
+
+                DynamicBuffer<Game.Areas.Node> nodes = EntityManager.GetBuffer<Game.Areas.Node>(district, isReadOnly: true);
+                hash = math.hash(new uint2(hash, (uint)nodes.Length));
+                for (int i = 0; i < nodes.Length; i++)
+                {
+                    hash = math.hash(new uint2(hash, math.hash(nodes[i].m_Position)));
+                }
+            }
+            return (int)hash;
         }
 
         // Linearly maps the user-facing 0-100% slider onto an actual [kMinFillSaturationPercent, 100] saturation percent
@@ -312,318 +531,33 @@ namespace DistrictGroups
             return lightened;
         }
 
-        private int CreateFillObject(Entity district, DistrictSnapshot snapshot, List<Color> colors)
+        // Drops the per-city triangles while keeping the material, so nothing stale draws before the next rebuild
+        private void ReleaseFillData()
         {
-            Vector3[] vertices = snapshot.FillVertices;
-            if (vertices.Length < 3)
-            {
-                return 0;
-            }
-
-            // Prefer the vanilla triangulation captured in the snapshot
-            // if empty, then it is missing or invalid, so fallback to our own
-            int[] triangleIndices = snapshot.TriangleIndices;
-            List<int> fallbackTriangles = null;
-            if (triangleIndices.Length == 0)
-            {
-                if (Mod.log.isDebugEnabled)
-                {
-                    Mod.log.Debug($"Group overlay, no vanilla triangulation, using ear-clip fallback; district:{district} node_count:{vertices.Length}");
-                }
-
-                fallbackTriangles = Triangulate(vertices);
-                if (fallbackTriangles.Count == 0)
-                {
-                    Mod.log.Warn($"Group overlay, fill triangulation produced no triangles; district:{district} node_count:{vertices.Length}");
-                    return 0;
-                }
-            }
-
-            Mesh mesh = new Mesh { name = $"DistrictGroupsFillMesh_{district.Index}" };
-            mesh.SetVertices(vertices);
-            if (fallbackTriangles != null)
-            {
-                mesh.SetTriangles(fallbackTriangles, 0);
-            }
-            else
-            {
-                mesh.SetTriangles(triangleIndices, 0);
-            }
-
-            // A textured, UV-mapped fill is only needed when there's more than one group color to cycle through
-            // a single-color district is cheaper as a flat _UnlitColor tint with no texture at all.
-            Texture2D fillTexture = null;
-            MaterialPropertyBlock colorBlock = new MaterialPropertyBlock();
-            if (colors.Count > 1)
-            {
-                fillTexture = CreateFillTexture(colors);
-                mesh.uv = ComputeStripeUVs(vertices);
-                colorBlock.SetColor("_UnlitColor", Color.white);
-                colorBlock.SetTexture("_UnlitColorMap", fillTexture);
-            }
-            else
-            {
-                colorBlock.SetColor("_UnlitColor", colors[0]);
-            }
-
-            mesh.RecalculateBounds();
-
-            // worldPositionStays: false - the mesh's own vertices already carry each district's absolute world X/Z and raw (unoffset) Y,
-            // so this object should sit at the root's local origin and let the root's transform.position supply the height offset uniformly
-            GameObject fillObject = new GameObject($"Fill_{district.Index}");
-            fillObject.transform.SetParent(m_FillRoot.transform, worldPositionStays: false);
-            MeshFilter filter = fillObject.AddComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
-            MeshRenderer renderer = fillObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = m_FillMaterial;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-
-            renderer.SetPropertyBlock(colorBlock);
-
-            m_FillEntries[district] = new FillEntry
-            {
-                Object = fillObject,
-                Mesh = mesh,
-                Texture = fillTexture,
-                Renderer = renderer,
-                PolygonHash = snapshot.PolygonHash,
-                BuiltColors = new List<Color>(snapshot.Colors),
-            };
-            return vertices.Length;
+            m_FillTriangles.Clear();
+            m_FillTriangleBuffer?.Release();
+            m_FillTriangleBuffer = null;
         }
 
-        private void DestroyFillEntry(Entity district)
+        private void DestroyFillResources()
         {
-            if (!m_FillEntries.TryGetValue(district, out FillEntry entry))
-            {
-                return;
-            }
+            ReleaseFillData();
 
-            if (entry.Object != null)
-            {
-                Object.Destroy(entry.Object);
-            }
+            m_FillArgsBuffer?.Release();
+            m_FillArgsBuffer = null;
 
-            // Destroying a GameObject doesn't destroy the assets its components merely reference
-            if (entry.Mesh != null)
-            {
-                Object.Destroy(entry.Mesh);
-            }
-
-            if (entry.Texture != null)
-            {
-                Object.Destroy(entry.Texture);
-            }
-
-            m_FillEntries.Remove(district);
-        }
-
-        // a deliberately rough estimate; good enough to track relative CPU/memory impact over time.
-        private static int EstimateMeshBytes(int vertexCount, int indexCount, bool hasUV)
-        {
-            int bytes = vertexCount * 12;
-            if (hasUV)
-            {
-                bytes += vertexCount * 8;
-            }
-            bytes += indexCount * 4;
-            return bytes;
-        }
-
-        private static int EstimateTextureBytes(Texture2D texture)
-        {
-            // RGBA32 = 4 bytes/texel
-            return texture == null ? 0 : texture.width * texture.height * 4;
-        }
-
-        // One texel per group color, cycled via ComputeStripeUVs's repeated UVs - a multi-group district's fill
-        // reads as a color-cycling stripe pattern
-        private static Texture2D CreateFillTexture(List<Color> colors)
-        {
-            Texture2D texture = new Texture2D(colors.Count, 1, TextureFormat.RGBA32, mipChain: false)
-            {
-                name = "DistrictGroupsFillTexture",
-                filterMode = FilterMode.Point, // hard stripe edges, no bilinear blending across boundaries
-                wrapMode = TextureWrapMode.Repeat,
-            };
-            texture.SetPixels(colors.ToArray());
-            // Kept CPU-readable (unlike a typical upload-and-forget texture) so a saturation-only
-            // change can call SetPixels/Apply on this same texture again later instead of rebuilding it.
-            texture.Apply(updateMipmaps: false, makeNoLongerReadable: false);
-            return texture;
-        }
-
-        // Projects each vertex onto a fixed world-space diagonal so the stripe direction is consistent across every district
-        private static Vector2[] ComputeStripeUVs(Vector3[] vertices)
-        {
-            float2 direction = math.normalize(new float2(1f, 1f));
-
-            float min = float.MaxValue;
-            float max = float.MinValue;
-            float[] projections = new float[vertices.Length];
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                float projection = vertices[i].x * direction.x + vertices[i].z * direction.y;
-                projections[i] = projection;
-                min = Mathf.Min(min, projection);
-                max = Mathf.Max(max, projection);
-            }
-
-            float extent = Mathf.Max(max - min, 0.01f); // avoid divide-by-zero on a degenerate sliver
-
-            Vector2[] uvs = new Vector2[vertices.Length];
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                float t = (projections[i] - min) / extent;
-                uvs[i] = new Vector2(t * kStripeRepeatCount, 0f);
-            }
-            return uvs;
-        }
-
-        // Ear-clipping triangulation for a simple polygon to keep within borders
-        private static List<int> Triangulate(Vector3[] vertices)
-        {
-            List<int> indices = new List<int>(vertices.Length);
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                indices.Add(i);
-            }
-
-            if (SignedArea(vertices, indices) < 0f)
-            {
-                indices.Reverse();
-            }
-
-            List<int> triangles = new List<int>();
-            int guard = 0;
-            int maxIterations = vertices.Length * vertices.Length + 8;
-            while (indices.Count > 3 && guard++ < maxIterations)
-            {
-                bool clipped = false;
-                for (int i = 0; i < indices.Count; i++)
-                {
-                    int prev = indices[(i - 1 + indices.Count) % indices.Count];
-                    int curr = indices[i];
-                    int next = indices[(i + 1) % indices.Count];
-
-                    if (!IsConvex(vertices[prev], vertices[curr], vertices[next]))
-                    {
-                        continue;
-                    }
-                    if (AnyPointInside(vertices, indices, prev, curr, next))
-                    {
-                        continue;
-                    }
-
-                    triangles.Add(prev);
-                    triangles.Add(curr);
-                    triangles.Add(next);
-                    indices.RemoveAt(i);
-                    clipped = true;
-                    break;
-                }
-                if (!clipped)
-                {
-                    // loop forever; whatever triangles already exist still render, just an incomplete fill.
-                    break;
-                }
-            }
-            if (indices.Count == 3)
-            {
-                triangles.Add(indices[0]);
-                triangles.Add(indices[1]);
-                triangles.Add(indices[2]);
-            }
-            return triangles;
-        }
-
-        private static float SignedArea(Vector3[] vertices, List<int> indices)
-        {
-            float area = 0f;
-            for (int i = 0; i < indices.Count; i++)
-            {
-                Vector3 a = vertices[indices[i]];
-                Vector3 b = vertices[indices[(i + 1) % indices.Count]];
-                area += (b.x - a.x) * (b.z + a.z);
-            }
-            return area;
-        }
-
-        private static bool IsConvex(Vector3 a, Vector3 b, Vector3 c)
-        {
-            float cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
-            return cross < 0f;
-        }
-
-        private static bool AnyPointInside(Vector3[] vertices, List<int> indices, int prev, int curr, int next)
-        {
-            Vector3 a = vertices[prev];
-            Vector3 b = vertices[curr];
-            Vector3 c = vertices[next];
-            foreach (int index in indices)
-            {
-                if (index == prev || index == curr || index == next)
-                {
-                    continue;
-                }
-                if (PointInTriangle(vertices[index], a, b, c))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool PointInTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
-        {
-            float d1 = Cross2D(a, b, p);
-            float d2 = Cross2D(b, c, p);
-            float d3 = Cross2D(c, a, p);
-            bool hasNeg = d1 < 0f || d2 < 0f || d3 < 0f;
-            bool hasPos = d1 > 0f || d2 > 0f || d3 > 0f;
-            return !(hasNeg && hasPos);
-        }
-
-        private static float Cross2D(Vector3 a, Vector3 b, Vector3 p)
-        {
-            return (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
-        }
-
-        private void DestroyFillObjects()
-        {
-            foreach (FillEntry entry in m_FillEntries.Values)
-            {
-                if (entry.Object != null)
-                {
-                    Object.Destroy(entry.Object);
-                }
-                // Destroying a GameObject doesn't destroy the assets its components merely reference
-                if (entry.Mesh != null)
-                {
-                    Object.Destroy(entry.Mesh);
-                }
-                if (entry.Texture != null)
-                {
-                    Object.Destroy(entry.Texture);
-                }
-            }
-            m_FillEntries.Clear();
-        }
-
-        private void DestroyFillRoot()
-        {
-            DestroyFillObjects();
-            if (m_FillRoot != null)
-            {
-                Object.Destroy(m_FillRoot);
-                m_FillRoot = null;
-            }
             if (m_FillMaterial != null)
             {
                 Object.Destroy(m_FillMaterial);
                 m_FillMaterial = null;
             }
+            if (m_FillVolumeMesh != null)
+            {
+                Object.Destroy(m_FillVolumeMesh);
+                m_FillVolumeMesh = null;
+            }
+            m_AppliedBorderWidth = -1;
+            m_FillFailed = false;
         }
     }
 }
