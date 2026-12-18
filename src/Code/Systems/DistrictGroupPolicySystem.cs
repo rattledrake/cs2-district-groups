@@ -59,6 +59,11 @@ namespace DistrictGroups
                     ComponentType.ReadOnly<DistrictOptionData>(),
                     ComponentType.ReadOnly<DistrictModifierData>(),
                 },
+                /*
+                    Policies meant for park districts carry the overlay-district marker, and the game
+                    never offers those to an ordinary district, which is all a group can hold.
+                */
+                None = new[] { ComponentType.ReadOnly<OverlayDistrictPolicyData>() },
             });
             m_PolicyUnlockedQuery = GetEntityQuery(ComponentType.ReadOnly<Unlock>());
             m_UpdatedDistrictPolicyQuery = GetEntityQuery(
