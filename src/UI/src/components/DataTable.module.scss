@@ -58,6 +58,15 @@ $header-label-padding: 6rem;
     margin-left: 8rem;
 }
 
+/*
+    Room for two 36rem action buttons and the 44rem delete button.
+    It's a fixed width because the game's layout engine sets a flexible cell's min-width aside twice,
+    leaving that much of the row empty.
+*/
+.extraActionCell {
+    flex: 0 0 116rem;
+}
+
 .deleteButtonHover {
     border-radius: 3rem;
     padding-top: var(--gap6);

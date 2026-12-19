@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { useValue } from "cs2/api"
-import { infoview } from "cs2/bindings"
+import { game, infoview } from "cs2/bindings"
 import { Button, FormattedParagraphs, Tooltip } from "cs2/ui"
 import { Entity, entityEquals, entityKey } from "cs2/utils"
 
@@ -20,18 +20,21 @@ import css from "./index.module.scss"
 
 const kFadeDurationMs = 150
 const kDetailsSwapDurationMs = 120
+// The type name the game gives its Manage Park panel
+const kParkManagementPanel: string = "Game.UI.InGame.ParkManagementPanel"
 
 interface PanelBodyProps {
     onClose: () => void
-    onShowingDetailsChange: (showingDetails: boolean) => void
-    // The group an Inspect action asked for, or null when the player opened the panel themselves.
+    // Reports the group whose details are on screen, or null for the group list
+    onViewedGroupChange: (group: Entity | null) => void
+    // The group whose details to open on, or null when the player opened the panel themselves.
     inspectRequest: Entity | null
     onInspectRequestHandled: () => void
 }
 
 // Whichever group's details the player last chose to view takes over the whole panel shell,
 // in place of MainPanel, until they close it and land back on the group list.
-const PanelBody = ({ onClose, onShowingDetailsChange, inspectRequest, onInspectRequestHandled }: PanelBodyProps) => {
+const PanelBody = ({ onClose, onViewedGroupChange, inspectRequest, onInspectRequestHandled }: PanelBodyProps) => {
     const groups = useValue(groups$)
     const [viewingGroupEntity, setViewingGroupEntity] = useState<Entity | null>(null)
     const [detailsVisible, setDetailsVisible] = useState(false)
@@ -52,8 +55,8 @@ const PanelBody = ({ onClose, onShowingDetailsChange, inspectRequest, onInspectR
     const showingDetails = detailsMounted && viewingGroup !== undefined
 
     useEffect(() => {
-        onShowingDetailsChange(showingDetails)
-    }, [showingDetails])
+        onViewedGroupChange(showingDetails ? viewingGroupEntity : null)
+    }, [showingDetails, viewingGroupEntity])
 
     const openDetails = (entity: Entity) => {
         setViewingGroupEntity(entity)
@@ -91,14 +94,16 @@ const PanelBody = ({ onClose, onShowingDetailsChange, inspectRequest, onInspectR
 export const GroupManager = () => {
     const t = useTranslation()
     const [open, setOpen] = useState(false)
-    const { phase, mounted: contentMounted } = useEnterExitPhase(open, kFadeDurationMs)
+    const activeGamePanel = useValue(game.activeGamePanel$)
+    const managingPark = activeGamePanel?.__Type === kParkManagementPanel
+    const { phase, mounted: contentMounted } = useEnterExitPhase(open && !managingPark, kFadeDurationMs)
     const areaToolActive = useValue(areaToolActive$)
     const overlayVisible = useValue(overlayVisible$)
     const selectingGroup = useValue(selectingGroup$)
     const shouldDismissPanel = useValue(shouldDismissPanel$)
     const iconPath = kIconStylePaths[open ? 0 : 1]
     const dismissedByAreaTool = useRef(false)
-    const [showingDetails, setShowingDetails] = useState(false)
+    const [viewedGroup, setViewedGroup] = useState<Entity | null>(null)
     const [inspectRequest, setInspectRequest] = useState<Entity | null>(null)
 
     const openPanel = () => {
@@ -170,6 +175,22 @@ export const GroupManager = () => {
         }
     }, [shouldDismissPanel, overlayVisible])
 
+    /*
+        The Manage Park panel covers the same part of the screen and answers the same close actions, so ours
+        hides for as long as it is up. The player usually got there from a group's details, so that is where
+        they land again afterwards.
+    */
+    const wasManagingPark = useRef(managingPark)
+    useEffect(() => {
+        const finishedManaging = wasManagingPark.current && !managingPark
+        wasManagingPark.current = managingPark
+
+        if (open && finishedManaging) {
+            logger.debug("Panel restored after managing a park;")
+            setInspectRequest(viewedGroup)
+        }
+    }, [managingPark])
+
     const panelToggleTooltip = (
         <FormattedParagraphs
             renderer={markdownRenderer}
@@ -191,12 +212,12 @@ export const GroupManager = () => {
 
             <div
                 className={`${css.panelShell} ${css[phase]}`}
-                style={{ width: `${showingDetails ? kGroupInfoPanelMaxWidth : kPanelWidth}rem` }}
+                style={{ width: `${viewedGroup !== null ? kGroupInfoPanelMaxWidth : kPanelWidth}rem` }}
             >
                 {contentMounted &&
                     <PanelBody
                         onClose={closePanel}
-                        onShowingDetailsChange={setShowingDetails}
+                        onViewedGroupChange={setViewedGroup}
                         inspectRequest={inspectRequest}
                         onInspectRequestHandled={() => setInspectRequest(null)}
                     />

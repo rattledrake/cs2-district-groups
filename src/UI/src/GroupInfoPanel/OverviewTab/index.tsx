@@ -1,6 +1,8 @@
 import { entityKey } from "cs2/utils"
 
 import { DataTable, EmptyTable } from "../../components/DataTable"
+import { ManageParkButton } from "../../components/ManageParkButton"
+import { kParksType } from "../../constants"
 import { overviewColumns } from "../../groupStats/columns"
 import { removeMember } from "../../triggers"
 import { DistrictMember, Group } from "../../types"
@@ -34,6 +36,9 @@ export const OverviewTab = ({ group, className }: OverviewTabProps) => {
             rows={group.members}
             entityOf={(member) => member.entity}
             total={group}
+            extraAction={
+                group.type === kParksType ? (member) => <ManageParkButton park={member.entity} /> : undefined
+            }
             onRemove={onRemoveMember}
             removeTooltip={t("removeMemberTooltip")}
             className={className}

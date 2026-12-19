@@ -251,6 +251,10 @@ export const VanillaLocale = {
     touristAppeal: { id: "ParkManagement.TOURIST_ATTRACTIVENESS", fallback: "Tourist Appeal" },
     parkRating: { id: "ParkManagement.METRIC_RATING", fallback: "Rating" },
     ratingNotAvailable: { id: "ParkManagement.RATING_NOT_AVAILABLE", fallback: "N/A" },
+    manageParkTooltip: {
+        id: "ParkManagement.TOOLTIP_PARK_MANAGEMENT",
+        fallback: "Open the Park District Management view for this Park District.",
+    },
     focusTooltip: {
         id: "SelectedInfoPanel.TOOLTIP[ActionsSectionFocus]",
         fallback: "Center the camera on the selected item.",

@@ -44,6 +44,9 @@ export const setDistrictPolicyActive =
 export const setDistrictPolicyValue =
     createTrigger<[district: Entity, policy: Entity, value: number]>("setDistrictPolicyValue")
 
+// Opens the game's own Manage Park panel on one park district
+export const showParkManagement = (park: Entity) => trigger("game", "showParkManagementPanelForEntity", park)
+
 // Building assignments tab.
 export const assignBuildingGroup = createTrigger<[building: Entity, group: Entity]>("assignBuildingGroup")
 export const unassignBuildingGroup = createTrigger<[building: Entity]>("unassignBuildingGroup")

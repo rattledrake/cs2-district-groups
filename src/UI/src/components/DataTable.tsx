@@ -65,6 +65,8 @@ interface DataTableProps<T> {
     entityOf: (row: T) => Entity
     // The row pinned above the list, already summed
     total?: T
+    // One more button for each row, ahead of the focus and remove actions
+    extraAction?: (row: T) => ReactNode
     onRemove?: (row: T) => void
     removeTooltip?: ReactNode
     className?: string
@@ -77,6 +79,7 @@ export const DataTable = <T,>({
     rows,
     entityOf,
     total,
+    extraAction,
     onRemove,
     removeTooltip,
     className,
@@ -105,7 +108,10 @@ export const DataTable = <T,>({
     )
 
     // Every row ends on a spacer, holding a column open for the per-row actions.
-    const actionCell = <div className={`${kTable.cellDouble} ${css.actionCell}`} />
+    const actionCellClass = extraAction
+        ? `${kTable.cell} ${css.actionCell} ${css.extraActionCell}`
+        : `${kTable.cellDouble} ${css.actionCell}`
+    const actionCell = <div className={actionCellClass} />
 
     const cellClass = (column: DataColumn<T>) =>
         column.layout ? kLayoutClasses[column.layout] : `${kTable.cellDouble} ${kTable.alignRight}`
@@ -169,6 +175,8 @@ export const DataTable = <T,>({
                             <RowActions
                                 entity={entityOf(row)}
                                 table={id}
+                                className={actionCellClass}
+                                extraAction={extraAction?.(row)}
                                 onRemove={onRemove && (() => onRemove(row))}
                                 removeTooltip={removeTooltip}
                             />
@@ -183,12 +191,16 @@ export const DataTable = <T,>({
 interface RowActionsProps {
     entity: Entity
     table: string
+    className: string
+    extraAction?: ReactNode
     onRemove?: () => void
     removeTooltip?: ReactNode
 }
 
-const RowActions = ({ entity, table, onRemove, removeTooltip }: RowActionsProps) => (
-    <div className={`${kTable.cellDouble} ${css.actionCell}`}>
+const RowActions = ({ entity, table, className, extraAction, onRemove, removeTooltip }: RowActionsProps) => (
+    <div className={className}>
+        {extraAction}
+
         <Tooltip
             tooltip={
                 <LocalizedString
