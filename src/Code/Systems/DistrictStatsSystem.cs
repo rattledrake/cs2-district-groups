@@ -5,6 +5,7 @@ using Game.Buildings;
 using Game.Citizens;
 using Game.City;
 using Game.Economy;
+using Game.Policies;
 using Game.Prefabs;
 using Game.Simulation;
 using System.Collections.Generic;
@@ -53,6 +54,8 @@ namespace DistrictGroups
         private EntityQuery m_MailProducerQuery;
         // Buildings that draw tourists, keyed to a park district via CurrentOverlayDistrict.
         private EntityQuery m_ParkAttractionQuery;
+        // Names the policy that opens a park district for free, which leaves it without a rating.
+        private EntityQuery m_ParkConfigurationQuery;
         // Holds the wealth thresholds the average household wealth is bucketed against.
         private EntityQuery m_CitizenHappinessParameterQuery;
         // Holds the crime accumulation ceiling a district's average crime is read as a share of.
@@ -94,6 +97,8 @@ namespace DistrictGroups
         private ComponentLookup<District> m_DistrictAreas;
         // Marks a park district, and carries the visits its monthly average is worked out from.
         private ComponentLookup<LeisureDistrict> m_ParkDistricts;
+        private BufferLookup<LeisureDistrictReview> m_ParkReviews;
+        private BufferLookup<Policy> m_DistrictPolicies;
         private ComponentLookup<Game.Common.Deleted> m_DeletedEntities;
         private BufferLookup<DistrictGroupMember> m_GroupMembers;
 
@@ -214,6 +219,8 @@ namespace DistrictGroups
             public bool m_IsParkDistrict;
             public int m_TouristAppeal;
             public int m_MonthlyVisitors;
+            public bool m_IsRated;
+            public float m_Rating;
         }
 
         protected override void OnCreate()
@@ -297,6 +304,7 @@ namespace DistrictGroups
                 ComponentType.ReadOnly<CurrentOverlayDistrict>(),
                 ComponentType.Exclude<Game.Tools.Temp>(),
                 ComponentType.Exclude<Game.Common.Deleted>());
+            m_ParkConfigurationQuery = GetEntityQuery(ComponentType.ReadOnly<LeisureDistrictConfigData>());
             m_CitizenHappinessParameterQuery = GetEntityQuery(ComponentType.ReadOnly<CitizenHappinessParameterData>());
             m_PoliceConfigurationQuery = GetEntityQuery(ComponentType.ReadOnly<PoliceConfigurationData>());
             m_HealthcareParameterQuery = GetEntityQuery(ComponentType.ReadOnly<HealthcareParameterData>());
@@ -323,6 +331,8 @@ namespace DistrictGroups
             m_BuildingDistricts = GetComponentLookup<CurrentDistrict>(true);
             m_DistrictAreas = GetComponentLookup<District>(true);
             m_ParkDistricts = GetComponentLookup<LeisureDistrict>(true);
+            m_ParkReviews = GetBufferLookup<LeisureDistrictReview>(true);
+            m_DistrictPolicies = GetBufferLookup<Policy>(true);
             m_DeletedEntities = GetComponentLookup<Game.Common.Deleted>(true);
             m_GroupMembers = GetBufferLookup<DistrictGroupMember>(true);
 
@@ -593,6 +603,9 @@ namespace DistrictGroups
                 m_Districts = districts,
                 m_AttractivenessProviders = m_AttractivenessProviders,
                 m_ParkDistricts = m_ParkDistricts,
+                m_ParkReviews = m_ParkReviews,
+                m_DistrictPolicies = m_DistrictPolicies,
+                m_FreeEntryPolicy = GetFreeEntryPolicy(),
                 m_SimulationFrame = m_SimulationSystem.frameIndex,
                 m_Totals = parkTotals,
             }.Schedule(Dependency);
@@ -826,6 +839,7 @@ namespace DistrictGroups
                 $"active_patient_count:{total.m_ActivePatientCount} mail_generation_sum:{total.m_MailGenerationSum} " +
                 $"park_district_count:{total.m_ParkDistrictCount} tourist_appeal_sum:{total.m_TouristAppealSum} " +
                 $"monthly_visitor_sum:{total.m_MonthlyVisitorSum} " +
+                $"rated_park_count:{total.m_RatedParkCount} rating_sum:{total.m_RatingSum:F2} " +
                 $"deathcare_ready:{m_SweepDeathcareReady} " +
                 $"education_ready:{m_SweepEducationReady} city_modifiers:{m_SweepHasCityModifiers} " +
                 $"eligible_elementary:{total.m_EligibleSums.x:F1} eligible_high_school:{total.m_EligibleSums.y:F1} " +
@@ -837,6 +851,12 @@ namespace DistrictGroups
                 $"garbage_accumulation_sum:{total.m_GarbageAccumulationSum:F1} " +
                 $"death_rate_resident_count:{total.m_DeathRateResidentCount} death_rate_sum:{total.m_DeathRateSum:F2}");
         }
+
+        // The policy that opens a park district for free, or Entity.Null before the city has loaded it.
+        private Entity GetFreeEntryPolicy() =>
+            m_ParkConfigurationQuery.IsEmptyIgnoreFilter
+                ? Entity.Null
+                : m_ParkConfigurationQuery.GetSingleton<LeisureDistrictConfigData>().m_FreeEntryPolicy;
 
         // The city-wide inputs a building's garbage accumulation is weighed against.
         private GarbageContext GetGarbageContext()
@@ -937,6 +957,8 @@ namespace DistrictGroups
             m_CrimeProducers.Update(this);
             m_MailProducers.Update(this);
             m_AttractivenessProviders.Update(this);
+            m_ParkReviews.Update(this);
+            m_DistrictPolicies.Update(this);
 
             m_Buildings.Update(this);
             m_BuildingPrefabs.Update(this);
@@ -1037,13 +1059,16 @@ namespace DistrictGroups
             }
         }
 
-        // Every park district's tourist appeal and average monthly visitors.
+        // Every park district's tourist appeal, average monthly visitors and rating.
         private struct SweepParksJob : IJob
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
             [ReadOnly] public NativeArray<Entity> m_Districts;
             [ReadOnly] public ComponentLookup<Game.Buildings.AttractivenessProvider> m_AttractivenessProviders;
             [ReadOnly] public ComponentLookup<LeisureDistrict> m_ParkDistricts;
+            [ReadOnly] public BufferLookup<LeisureDistrictReview> m_ParkReviews;
+            [ReadOnly] public BufferLookup<Policy> m_DistrictPolicies;
+            public Entity m_FreeEntryPolicy;
             public uint m_SimulationFrame;
             public NativeArray<ParkTotals> m_Totals;
 
@@ -1059,6 +1084,7 @@ namespace DistrictGroups
                     ParkTotals totals = m_Totals[slot];
                     totals.m_IsParkDistrict = true;
                     totals.m_MonthlyVisitors = GetMonthlyVisitors(park);
+                    totals.m_IsRated = TryGetRating(m_Districts[slot], out totals.m_Rating);
                     m_Totals[slot] = totals;
                 }
 
@@ -1074,6 +1100,23 @@ namespace DistrictGroups
                     totals.m_TouristAppeal += provider.m_Attractiveness;
                     m_Totals[scoped.m_Slot] = totals;
                 }
+            }
+
+            // The district's average review score, or false for one that is free to enter or has no reviews yet.
+            private bool TryGetRating(Entity district, out float rating)
+            {
+                rating = 0f;
+                bool isFreeEntry = m_DistrictPolicies.TryGetBuffer(district, out DynamicBuffer<Policy> policies)
+                    && OverlayDistrictUtils.IsFreeEntry(policies, m_FreeEntryPolicy);
+                bool hasReviews = m_ParkReviews.TryGetBuffer(district, out DynamicBuffer<LeisureDistrictReview> reviews)
+                    && reviews.Length != 0;
+                if (isFreeEntry || !hasReviews)
+                {
+                    return false;
+                }
+
+                rating = LeisureReviewUtils.GetAverageScore(reviews);
+                return true;
             }
 
             // The district's visits averaged over every month since its first one.
@@ -1282,6 +1325,8 @@ namespace DistrictGroups
                     totals.m_ParkDistrictCount = m_ParkTotals[slot].m_IsParkDistrict ? 1 : 0;
                     totals.m_TouristAppealSum = m_ParkTotals[slot].m_TouristAppeal;
                     totals.m_MonthlyVisitorSum = m_ParkTotals[slot].m_MonthlyVisitors;
+                    totals.m_RatedParkCount = m_ParkTotals[slot].m_IsRated ? 1 : 0;
+                    totals.m_RatingSum = m_ParkTotals[slot].m_Rating;
                     m_Totals[slot] = totals;
                 }
 

@@ -579,6 +579,8 @@ namespace DistrictGroups
             writer.Write(reader.TouristAppeal(stats));
             writer.PropertyName("monthlyVisitors");
             writer.Write(reader.MonthlyVisitors(stats));
+            writer.PropertyName("parkRating");
+            writer.Write(reader.ParkRating(stats));
         }
     }
 }

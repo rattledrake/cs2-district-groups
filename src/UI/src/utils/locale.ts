@@ -249,6 +249,8 @@ export const VanillaLocale = {
     mailStorage: { id: "Properties.MAIL_STORAGE_CAPACITY", fallback: "Storage Capacity" },
     monthlyVisitors: { id: "ParkManagement.MONTHLY_VISITORS", fallback: "Monthly Visitors" },
     touristAppeal: { id: "ParkManagement.TOURIST_ATTRACTIVENESS", fallback: "Tourist Appeal" },
+    parkRating: { id: "ParkManagement.METRIC_RATING", fallback: "Rating" },
+    ratingNotAvailable: { id: "ParkManagement.RATING_NOT_AVAILABLE", fallback: "N/A" },
     focusTooltip: {
         id: "SelectedInfoPanel.TOOLTIP[ActionsSectionFocus]",
         fallback: "Center the camera on the selected item.",

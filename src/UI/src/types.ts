@@ -41,6 +41,8 @@ export interface ResidentStats {
     touristAppeal: number
     // Average visits a month to a park district, by tourists and residents alike
     monthlyVisitors: number
+    // Average visitor rating out of five stars, across the park districts that have one
+    parkRating: number
 }
 
 // A service building assigned to a group, with the per-building numbers its buildings row shows

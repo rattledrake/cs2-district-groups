@@ -37,6 +37,10 @@ export const VC = {
     TabBar: getModule("game-ui/common/tabs/tabs.tsx", "TabBar") as any,
     Tab: getModule("game-ui/common/tabs/tabs.tsx", "Tab") as any,
     TabNav: getModule("game-ui/common/tabs/tabs.tsx", "TabNav") as any,
+    StarRatingBar: getModule(
+        "game-ui/game/components/park-management/star-rating-bar.tsx",
+        "StarRatingBar"
+    ) as any,
     TintedIcon: getModule("game-ui/common/image/tinted-icon.tsx", "TintedIcon") as any,
 }
 

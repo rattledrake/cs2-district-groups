@@ -1,0 +1,31 @@
+$star-bar-width: 72rem;
+// Keeps the 122:21 proportions of the game's RatingStars glyph
+$star-bar-height: 12.4rem;
+
+.stars {
+    display: flex;
+    flex-shrink: 0;
+}
+
+/*
+    The vanilla bar stretches its star mask to its own box and carries vertical padding that would
+    distort it at this size, so both are overridden from a selector that outranks the vanilla class.
+*/
+.stars .starBar {
+    width: $star-bar-width;
+    height: $star-bar-height;
+    padding: 0;
+}
+
+.score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.scoreStar {
+    --iconColor: var(--textColor);
+    width: 14rem;
+    height: 14rem;
+    margin-left: 2rem;
+}

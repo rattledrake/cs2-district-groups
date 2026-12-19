@@ -189,6 +189,10 @@ namespace DistrictGroups
         public int m_TouristAppealSum;
         // Average visits a month to the park district, added together across districts rather than averaged again.
         public int m_MonthlyVisitorSum;
+        // Summed park ratings, each out of five stars, divided by m_RatedParkCount for the average.
+        public float m_RatingSum;
+        // Park districts with a rating, leaving out those free to enter or still waiting on a first review.
+        public int m_RatedParkCount;
 
         // Folds another district's totals into these.
         public void Add(DistrictStats other)
@@ -216,6 +220,8 @@ namespace DistrictGroups
             m_ParkDistrictCount += other.m_ParkDistrictCount;
             m_TouristAppealSum += other.m_TouristAppealSum;
             m_MonthlyVisitorSum += other.m_MonthlyVisitorSum;
+            m_RatingSum += other.m_RatingSum;
+            m_RatedParkCount += other.m_RatedParkCount;
         }
 
         // The m_EligibleSums/m_EnrolledCounts lane a school level is counted in, or false for a level outside the city's
@@ -325,6 +331,10 @@ namespace DistrictGroups
         // How many visits the park districts average in a month, or kNoValue when there are none.
         public int MonthlyVisitors(DistrictStats stats) =>
             stats.m_ParkDistrictCount == 0 ? DistrictGroupsUISystem.kNoValue : stats.m_MonthlyVisitorSum;
+
+        // The average rating of the park districts that have one, out of five stars, or kNoValue when none do.
+        public float ParkRating(DistrictStats stats) =>
+            stats.m_RatedParkCount == 0 ? DistrictGroupsUISystem.kNoValue : stats.m_RatingSum / stats.m_RatedParkCount;
     }
 
     // A named, typed set of base districts.

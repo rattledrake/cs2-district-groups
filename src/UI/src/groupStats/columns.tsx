@@ -4,6 +4,7 @@ import { Icon, Tooltip } from "cs2/ui"
 import { DataColumn } from "../components/DataTable"
 import { GameText } from "../components/GameText"
 import { Occupancy, PlacesTooltip, hasCapacity, occupancyShare } from "../components/OccupancyStats"
+import { ParkRatingScore, ParkRatingStars } from "../components/ParkRating"
 import { StatValue, ThresholdValue } from "../components/StatValue"
 import { districtsLabel, kGenericType, kNoValue, kParksType, kTypeIcons } from "../constants"
 import { AssignedBuilding, DistrictMember } from "../types"
@@ -150,6 +151,31 @@ const mailGenerationColumn: DataColumn<DistrictMember> = {
     render: (member) => <StatValue value={member.mailGeneration} unit={Unit.Integer} />,
 }
 
+const monthlyVisitorsColumn: DataColumn<DistrictMember> = {
+    id: "monthlyVisitors",
+    label: <GameText label={VanillaLocale.monthlyVisitors} />,
+    descendingFirst: true,
+    compare: byStat((member) => member.monthlyVisitors),
+    render: (member) => <StatValue value={member.monthlyVisitors} unit={Unit.Integer} />,
+}
+
+const touristAppealColumn: DataColumn<DistrictMember> = {
+    id: "touristAppeal",
+    label: <GameText label={VanillaLocale.touristAppeal} />,
+    descendingFirst: true,
+    compare: byStat((member) => member.touristAppeal),
+    render: (member) => <StatValue value={member.touristAppeal} unit={Unit.Integer} />,
+}
+
+const parkRatingColumn: DataColumn<DistrictMember> = {
+    id: "parkRating",
+    label: <GameText label={VanillaLocale.parkRating} />,
+    descendingFirst: true,
+    compare: byStat((member) => member.parkRating),
+    render: (member) => <ParkRatingStars rating={member.parkRating} />,
+    renderTotal: (total) => <ParkRatingScore rating={total.parkRating} />,
+}
+
 // The district columns each group type lists, indexed by GroupServiceType - order must match the C# enum.
 const kOverviewColumns: DataColumn<DistrictMember>[][] = [
     [districtColumn, populationColumn, happinessColumn, wealthColumn],
@@ -163,8 +189,8 @@ const kOverviewColumns: DataColumn<DistrictMember>[][] = [
     kEducationOverview,
     kEducationOverview,
     [districtColumn, populationColumn, mailGenerationColumn],
-    // Every resident figure is counted by city district, so a park district has only its name to list
-    [parkDistrictColumn],
+    // Every resident figure is counted by city district, so a park district lists how it fares with visitors instead
+    [parkDistrictColumn, monthlyVisitorsColumn, touristAppealColumn, parkRatingColumn],
 ]
 
 // What a group of this type lists about each of its member districts.
