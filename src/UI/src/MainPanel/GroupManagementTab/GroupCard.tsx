@@ -227,6 +227,7 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                         </div>
 
                         <SelectDistrictsButton
+                            groupType={group.type}
                             selected={selectingDistricts}
                             className={css.selectDistrictButton}
                             onSelect={() => {

@@ -283,6 +283,7 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
                         />
 
                         <SelectDistrictsButton
+                            groupType={group.type}
                             selected={selectingDistricts}
                             className={css.selectDistrictButton}
                             onSelect={() => {

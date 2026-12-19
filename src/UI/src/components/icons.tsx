@@ -2,11 +2,14 @@
     Mod assets are served at coui://<mod key>/<path>
 
     Game UI assets are in Media/Game/<path>
+
+    DLC UI assets are merged into the game UI root, at Icons/<path>
 */
 
 const kModIcons = "coui://districtgroups/"
 const kGameIcons = "Media/Game/Icons/"
 const kGameGlyphs = "Media/Glyphs/"
+const kDlcIcons = "Icons/"
 
 export interface IconProps {
     name: string
@@ -38,5 +41,6 @@ export const SrcIcon = (props: SrcIconProps) => <img src={props.src} style={icon
 
 // For consumers that need the raw coui:// path instead of a rendered <img>
 export const gameIconSrc = (name: string): string => `${kGameIcons}${name}.svg`
+export const dlcIconSrc = (name: string): string => `${kDlcIcons}${name}.svg`
 export const glyphIconSrc = (name: string): string => `${kGameGlyphs}${name}.svg`
 export const modIconSrc = (name: string): string => `${kModIcons}${name}.svg`

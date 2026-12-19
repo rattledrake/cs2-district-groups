@@ -2,15 +2,17 @@ import { CSSProperties } from "react"
 
 import { Icon } from "cs2/ui"
 
+import { kParksType } from "../constants"
 import { useTranslation } from "../utils/locale"
 
-import { gameIconSrc } from "./icons"
+import { dlcIconSrc, gameIconSrc } from "./icons"
 import { VT } from "./vanilla"
 
 import css from "./SelectDistrictsButton.module.scss"
 
 // Toggles district-picking mode for a group; `selected` reflects whether it's currently active.
 export const SelectDistrictsButton = (props: {
+    groupType: number;
     selected: boolean;
     onSelect: () => void;
     style?: CSSProperties;
@@ -25,7 +27,7 @@ export const SelectDistrictsButton = (props: {
             style={props.style}
             onClick={props.onSelect}
         >
-            <Icon className={VT.sectionPrimaryButton.icon} src={gameIconSrc("Districts")} />
+            <Icon className={VT.sectionPrimaryButton.icon} src={props.groupType === kParksType ? dlcIconSrc("ParkDistrictTool") : gameIconSrc("Districts")} />
             <span className={VT.sectionPrimaryButton.label}>{t("selectDistrictsButton")}</span>
         </button>
     )
