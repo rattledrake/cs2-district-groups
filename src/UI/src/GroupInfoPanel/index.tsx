@@ -338,7 +338,7 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
                             <VC.IconButton
                                 tinted={true}
                                 focusKey={VF.FOCUS_DISABLED}
-                                src={glyphIconSrc("Trash")}
+                                src={glyphIconSrc("Garbage")}
                                 className={VT.districtsSection.deleteButton}
                                 style={{ ...dangerIconStyle, ...removeButtonStyle }}
                                 onSelect={handleDeleteGroup}

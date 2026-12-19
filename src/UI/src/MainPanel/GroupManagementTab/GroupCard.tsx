@@ -25,7 +25,7 @@ const kExpandDurationMs = 250
 const kBackgroundTintAlpha = 0.13
 const kDividerTintAlpha = 0.5
 
-// Tints the trash icon on the group-level delete action to flag it as the
+// Tints the garbage icon on the group-level delete action to flag it as the
 // harder-to-reverse one; the per-member remove below stays neutral.
 const dangerIconStyle = { "--iconColor": "var(--negativeColor)" } as CSSProperties
 const removeButtonStyle = { "height": "24rem", "width": "24rem" } as CSSProperties
@@ -174,7 +174,7 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                                 <VC.IconButton
                                     tinted={true}
                                     focusKey={VF.FOCUS_DISABLED}
-                                    src={glyphIconSrc("Trash")}
+                                    src={glyphIconSrc("Garbage")}
                                     className={VT.districtsSection.deleteButton}
                                     style={{ ...dangerIconStyle, ...removeButtonStyle }}
                                     onSelect={handleDeleteGroup}

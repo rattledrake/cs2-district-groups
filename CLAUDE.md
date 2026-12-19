@@ -45,6 +45,18 @@ These should exist at the top of lexical blocks that explains several lines of c
 3. Do not include development iteration details "This previously used to do... but we changed it when doing..."
 4. All `public` API should have at least a single line of `//` documentation.
 
+## UI design
+
+### Remove and delete icons
+
+The icon on a destructive button tells the player whether the action can easily be undone.
+
+| Icon | Use for | Examples | Source |
+|---|---|---|---|
+| Trash | "Remove" actions that are easily recoverable, where the entity still exists | Removing a district or building from a group | `glyphIconSrc("Trash")` |
+| Garbage | Hard deletes, where the entity is destroyed | Deleting a group | `glyphIconSrc("Garbage")` |
+
+
 ## Logging
 
 Every log call — C# (`Mod.log.Info/Warn/Error/Debug`) and TypeScript (`logger.info/warn/error/debug`) alike — follows this shape:
