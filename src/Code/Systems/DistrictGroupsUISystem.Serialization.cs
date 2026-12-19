@@ -112,14 +112,10 @@ namespace DistrictGroups
 
         private void WriteGroupPolicies(IJsonWriter writer)
         {
-            Entity focusedGroup = m_GroupSystem.FocusedGroup;
-            GroupServiceType focusedType = EntityManager.HasComponent<DistrictGroupData>(focusedGroup)
-                ? EntityManager.GetComponentData<DistrictGroupData>(focusedGroup).m_Type
-                : GroupServiceType.Generic;
-            IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(focusedType);
+            IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(GetFocusedGroupType());
             m_DistrictPolicies.Update(this);
 
-            CollectPolicyDistricts(focusedGroup);
+            CollectPolicyDistricts(m_GroupSystem.FocusedGroup);
 
             writer.ArrayBegin(policies.Count);
             foreach (DistrictPolicy policy in policies)
@@ -133,11 +129,47 @@ namespace DistrictGroups
                 writer.Write(policy.m_Icon);
                 writer.PropertyName("slider");
                 WritePolicySlider(writer, policy);
+                WritePolicyRequirement(writer, policy);
                 writer.PropertyName("districts");
                 WritePolicyDistricts(writer, policy);
                 writer.TypeEnd();
             }
             writer.ArrayEnd();
+        }
+
+        /*
+            The game's own UI sorts park policies into tiers and levels by reading their requirements, effects and
+            exclusive group, so these keep the names and shapes it expects.
+        */
+        private void WritePolicyRequirement(IJsonWriter writer, DistrictPolicy policy)
+        {
+            writer.PropertyName("locked");
+            writer.Write(policy.m_Requirement.m_Locked);
+            writer.PropertyName("minVisitors");
+            writer.Write(policy.m_Requirement.m_MinVisitors);
+            writer.PropertyName("requirements");
+            m_PrefabUISystem.BindPrefabRequirements(writer, policy.m_Policy);
+            writer.PropertyName("effects");
+            if (policy.m_HasSlider)
+            {
+                writer.ArrayBegin(0);
+                writer.ArrayEnd();
+            }
+            else
+            {
+                m_PrefabUISystem.BindEffects(writer, policy.m_Policy, useMinValue: true);
+            }
+            writer.PropertyName("exclusiveGroup");
+            if (policy.m_Exclusive.m_Group == Entity.Null)
+            {
+                writer.WriteNull();
+            }
+            else
+            {
+                WriteEntity(writer, policy.m_Exclusive.m_Group);
+            }
+            writer.PropertyName("exclusiveRequired");
+            writer.Write(policy.m_Exclusive.m_Required);
         }
 
         private void WritePolicySlider(IJsonWriter writer, DistrictPolicy policy)
@@ -187,7 +219,8 @@ namespace DistrictGroups
                     : "<missing>";
                 // A district with no policy buffer leaves an uncreated one behind, which the state read already handles.
                 m_DistrictPolicies.TryGetBuffer(member.m_District, out DynamicBuffer<Policy> policies);
-                m_PolicyDistricts.Add(new PolicyDistrict(member.m_District, name, policies));
+                int visitors = m_PolicySystem.GetVisitors(member.m_District);
+                m_PolicyDistricts.Add(new PolicyDistrict(member.m_District, name, policies, visitors));
             }
         }
 
@@ -207,6 +240,10 @@ namespace DistrictGroups
                 writer.Write(state.m_Active);
                 writer.PropertyName("value");
                 writer.Write(state.m_Value);
+                writer.PropertyName("available");
+                writer.Write(policy.m_Requirement.IsAvailableTo(district.m_Visitors, state.m_Active));
+                writer.PropertyName("visitors");
+                writer.Write(district.m_Visitors);
                 writer.TypeEnd();
             }
             writer.ArrayEnd();

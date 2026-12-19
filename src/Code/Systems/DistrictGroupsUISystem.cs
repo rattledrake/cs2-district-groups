@@ -1,3 +1,4 @@
+using Colossal.Entities;
 using Colossal.PSI.Common;
 using Colossal.Serialization.Entities;
 using Colossal.UI.Binding;
@@ -101,6 +102,7 @@ namespace DistrictGroups
         private Entity m_LastSeenSelectingGroup = Entity.Null;
         private int m_LastSeenGroupsRefreshVersion = RefreshClock.kNeverRefreshed;
         private int m_LastSeenServiceBuildingsRefreshVersion = RefreshClock.kNeverRefreshed;
+        private int m_LastSeenParkPoliciesRefreshVersion = RefreshClock.kNeverRefreshed;
 
         // Scratch space for the focused group's member districts, reused by every policy payload.
         private readonly List<PolicyDistrict> m_PolicyDistricts = new List<PolicyDistrict>();
@@ -121,12 +123,14 @@ namespace DistrictGroups
             public readonly Entity m_District;
             public readonly string m_Name;
             public readonly DynamicBuffer<Policy> m_Policies;
+            public readonly int m_Visitors;
 
-            public PolicyDistrict(Entity district, string name, DynamicBuffer<Policy> policies)
+            public PolicyDistrict(Entity district, string name, DynamicBuffer<Policy> policies, int visitors)
             {
                 m_District = district;
                 m_Name = name;
                 m_Policies = policies;
+                m_Visitors = visitors;
             }
         }
 
@@ -266,11 +270,21 @@ namespace DistrictGroups
             m_LastSeenGroupCompositionVersion = compositionVersion;
             m_LastSeenFocusedGroup = focusedGroup;
 
-            if (policiesChanged || membersChanged || focusChanged)
+            // Visitors arrive without touching any policy, so a park group's policies are also read again on a timer
+            bool visitorsDue = GroupServiceTypes.HoldsParkDistricts(GetFocusedGroupType())
+                && RefreshClock.IsDue(RefreshPhase.ParkPolicies, ref m_LastSeenParkPoliciesRefreshVersion);
+
+            if (policiesChanged || membersChanged || focusChanged || visitorsDue)
             {
                 m_GroupPoliciesBinding.Update();
             }
         }
+
+        // The type of the group on screen, or Generic when there is none.
+        private GroupServiceType GetFocusedGroupType() =>
+            EntityManager.TryGetComponent(m_GroupSystem.FocusedGroup, out DistrictGroupData group)
+                ? group.m_Type
+                : GroupServiceType.Generic;
 
         private bool IsCameraBlockingPanel()
         {

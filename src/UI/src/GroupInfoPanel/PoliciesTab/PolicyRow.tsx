@@ -11,6 +11,7 @@ import { useTranslation } from "../../utils/locale"
 import { logger } from "../../utils/log"
 
 import { DistrictPolicyRow } from "./DistrictPolicyRow"
+import { PolicyRequirementTooltip } from "./PolicyRequirementTooltip"
 import { PolicyValueSlider } from "./PolicyValueSlider"
 import css from "./index.module.scss"
 
@@ -18,7 +19,7 @@ import css from "./index.module.scss"
 const policyTitleId = (id: string) => `Policy.TITLE[${id}]`
 const policyDescriptionId = (id: string) => `Policy.DESCRIPTION[${id}]`
 
-// What the districts of a group add up to for one policy.
+// What the districts of a group that qualify for one policy add up to.
 interface PolicyTally {
     total: number
     activeCount: number
@@ -54,12 +55,15 @@ export const PolicyRow = ({ group, policy, expanded, onToggleExpanded }: PolicyR
     // Not every policy ships a description, and an empty tooltip is worse than none at all.
     const { translate } = useLocalization()
     const description = translate(policyDescriptionId(policy.id), null)
-    const counts = tally(policy.districts)
-    const allActive = counts.total > 0 && counts.activeCount === counts.total
+    const counts = tally(policy.districts.filter((district) => district.available))
+    const isAvailable = counts.total > 0
+    const everyDistrictQualifies = counts.total === policy.districts.length
+    const allActive = isAvailable && counts.activeCount === counts.total
     const someActive = counts.activeCount > 0 && !allActive
+    const mustStayActive = allActive && policy.exclusiveRequired
 
     const title = (
-        <div className={css.policyTitle}>
+        <div className={`${css.policyTitle} ${isAvailable ? "" : css.unavailable}`}>
             <img
                 className={`${css.icon} ${counts.activeCount === 0 ? css.iconOff : ""}`}
                 src={policy.icon}
@@ -84,29 +88,50 @@ export const PolicyRow = ({ group, policy, expanded, onToggleExpanded }: PolicyR
         setGroupPolicyValue(group.entity, policy.entity, value)
     }
 
-    const toggleTooltip = allActive
-        ? t("clearPolicyFromGroupTooltip", { count: counts.total })
-        : t("applyPolicyToGroupTooltip", { count: counts.total })
+    const toggleTooltip = () => {
+        if (!isAvailable) {
+            return <PolicyRequirementTooltip policy={policy} />
+        }
+
+        if (mustStayActive) {
+            return t("requiredPolicyTooltip")
+        }
+
+        if (allActive) {
+            return t(
+                everyDistrictQualifies ? "clearPolicyFromGroupTooltip" : "clearPolicyFromEligibleTooltip",
+                { count: counts.total }
+            )
+        }
+
+        return t(
+            everyDistrictQualifies ? "applyPolicyToGroupTooltip" : "applyPolicyToEligibleTooltip",
+            { count: counts.total }
+        )
+    }
 
     return (
         <div className={css.policyRow}>
             <div className={css.policyHeader}>
                 <Tooltip tooltip={description ?? undefined}>{title}</Tooltip>
 
-                <div className={css.count}>
-                    <LocalizedFraction
-                        value={counts.activeCount}
-                        total={counts.total}
-                        unit={Unit.Integer}
-                    />
-                </div>
+                {isAvailable && (
+                    <div className={css.count}>
+                        <LocalizedFraction
+                            value={counts.activeCount}
+                            total={counts.total}
+                            unit={Unit.Integer}
+                        />
+                    </div>
+                )}
 
                 <Checkbox
                     checked={allActive ? true : someActive ? undefined : false}
                     multistate={true}
                     onMultistateChange={onToggle}
-                    tooltip={toggleTooltip}
-                    className={css.checkbox}
+                    disabled={!isAvailable || mustStayActive}
+                    tooltip={toggleTooltip()}
+                    className={`${css.checkbox} ${isAvailable ? "" : css.unavailable}`}
                 />
 
                 <VC.IconButton

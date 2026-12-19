@@ -64,6 +64,24 @@ namespace DistrictGroups
         }
     }
 
+    // What a policy asks for before a district can switch it on.
+    public readonly struct PolicyRequirement
+    {
+        // Whether the city has yet to unlock the policy, which rules it out for every district.
+        public readonly bool m_Locked;
+        // How many visitors a park district has to have welcomed in total, or zero when the policy asks for none.
+        public readonly int m_MinVisitors;
+
+        public PolicyRequirement(bool locked, int minVisitors)
+        {
+            m_Locked = locked;
+            m_MinVisitors = minVisitors;
+        }
+
+        // Whether a district can have the policy on, which one already carrying it always can while it is unlocked.
+        public bool IsAvailableTo(int visitors, bool active) => !m_Locked && (active || visitors >= m_MinVisitors);
+    }
+
     // A district policy as the group panel lists it, with the prefab display data its row reads.
     public readonly struct DistrictPolicy : IComparable<DistrictPolicy>
     {
@@ -77,7 +95,12 @@ namespace DistrictGroups
         public readonly bool m_HasSlider;
         // The value's range, default and step; meaningless unless m_HasSlider.
         public readonly PolicySliderData m_Slider;
+        // What a district has to live up to before it can have the policy on.
+        public readonly PolicyRequirement m_Requirement;
+        // The group a district can only have one active policy of, or a null group for a policy that stands alone.
+        public readonly ExclusivePolicyData m_Exclusive;
 
+        private readonly int m_Milestone;
         private readonly string m_LocalizedName;
         private readonly int m_Priority;
 
@@ -89,26 +112,37 @@ namespace DistrictGroups
             string id,
             string localizedName,
             string icon,
+            int milestone,
             int priority,
             bool hasSlider,
-            PolicySliderData slider)
+            PolicySliderData slider,
+            PolicyRequirement requirement,
+            ExclusivePolicyData exclusive)
         {
             m_Policy = policy;
             m_Id = id;
             m_LocalizedName = localizedName;
             m_Icon = icon;
+            m_Milestone = milestone;
             m_Priority = priority;
             m_HasSlider = hasSlider;
             m_Slider = slider;
+            m_Requirement = requirement;
+            m_Exclusive = exclusive;
         }
 
         /*
-            The keys the game's own policy lists sort by, minus the milestone one: a policy still
-            behind a milestone never reaches this list, so every entry shares the same milestone of
-            none, and what is left is the order players already know from the district info panel.
+            The keys the game's own policy lists sort by, which keeps the order players already know
+            from the district info panel.
         */
         public int CompareTo(DistrictPolicy other)
         {
+            int byMilestone = m_Milestone.CompareTo(other.m_Milestone);
+            if (byMilestone != 0)
+            {
+                return byMilestone;
+            }
+
             int byPriority = m_Priority.CompareTo(other.m_Priority);
             if (byPriority != 0)
             {

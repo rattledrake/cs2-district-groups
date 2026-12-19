@@ -78,9 +78,9 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
     const [activeTab, setActiveTab] = useState(lastGroupInfoTab)
     const dialogStack = useContext(DialogStack)
 
-    // Nothing unlocked to list means no tab; non-Civic groups also need the "all group types" setting on
+    // Park policies are only ever set from Parks groups, so those never need the "all group types" setting on
     const hasPolicies = policies.length > 0
-        && (allowPoliciesForAllGroupTypes || group.type === kGenericType)
+        && (allowPoliciesForAllGroupTypes || group.type === kGenericType || group.type === kParksType)
     const tabs = hasPolicies ? kTabOrder : kTabOrder.filter((tab) => tab !== GroupInfoTab.Policies)
     const selectedTab = tabs.includes(activeTab) ? activeTab : GroupInfoTab.Overview
 

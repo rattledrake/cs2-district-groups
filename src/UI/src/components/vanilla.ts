@@ -1,5 +1,7 @@
 import { getModule } from "cs2/modding"
 
+import { GroupPolicy, PolicySection } from "../types"
+
 // Central registry of vanilla game UI pieces pulled out of the game's own
 // module registry - components/classnames/focus keys that aren't exported
 // from the public cs2/ui package. Consolidating the getModule calls here
@@ -40,6 +42,14 @@ export const VC = {
     StarRatingBar: getModule(
         "game-ui/game/components/park-management/star-rating-bar.tsx",
         "StarRatingBar"
+    ) as any,
+    ExclusivePolicyGroup: getModule(
+        "game-ui/game/components/policy/exclusive-policy-group.tsx",
+        "ExclusivePolicyGroup"
+    ) as any,
+    Requirements: getModule(
+        "game-ui/game/components/progression/unlocking-requirements/unlocking-requirements.tsx",
+        "Requirements"
     ) as any,
     TintedIcon: getModule("game-ui/common/image/tinted-icon.tsx", "TintedIcon") as any,
 }
@@ -91,6 +101,12 @@ export const VT = {
         "classes"
     ) as any,
 }
+
+// Sorts policies into the sections the game's own policy lists show, in their order.
+export const getPolicySections = getModule(
+    "game-ui/game/components/policy/policy-group-section.tsx",
+    "getPolicySections"
+) as (policies: GroupPolicy[]) => PolicySection[]
 
 // Vanilla Focus keys
 export const VF = {

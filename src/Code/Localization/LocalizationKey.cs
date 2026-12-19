@@ -44,6 +44,9 @@
         public const string NoBuildingsInGroup = "DistrictGroups.UI[NoBuildingsInGroup]";
         public const string ApplyPolicyToGroupTooltip = "DistrictGroups.UI[ApplyPolicyToGroupTooltip]";
         public const string ClearPolicyFromGroupTooltip = "DistrictGroups.UI[ClearPolicyFromGroupTooltip]";
+        public const string ApplyPolicyToEligibleTooltip = "DistrictGroups.UI[ApplyPolicyToEligibleTooltip]";
+        public const string ClearPolicyFromEligibleTooltip = "DistrictGroups.UI[ClearPolicyFromEligibleTooltip]";
+        public const string RequiredPolicyTooltip = "DistrictGroups.UI[RequiredPolicyTooltip]";
         public const string MixedPolicyValueTooltip = "DistrictGroups.UI[MixedPolicyValueTooltip]";
         public const string MetadataBuildingsTooltip = "DistrictGroups.UI[MetadataBuildingsTooltip]";
         public const string ShowOverlayAndBuildingsLabel = "DistrictGroups.UI[ShowOverlayAndBuildingsLabel]";

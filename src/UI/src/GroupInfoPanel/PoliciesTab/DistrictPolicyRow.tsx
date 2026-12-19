@@ -3,8 +3,10 @@ import { entityKey } from "cs2/utils"
 import { Checkbox } from "../../components/Checkbox"
 import { setDistrictPolicyActive, setDistrictPolicyValue } from "../../triggers"
 import { DistrictPolicyState, GroupPolicy } from "../../types"
+import { useTranslation } from "../../utils/locale"
 import { logger } from "../../utils/log"
 
+import { PolicyRequirementTooltip } from "./PolicyRequirementTooltip"
 import { PolicyValueSlider } from "./PolicyValueSlider"
 import css from "./index.module.scss"
 
@@ -15,6 +17,9 @@ interface DistrictPolicyRowProps {
 
 // One member district's own setting for a policy, listed when its policy row is expanded.
 export const DistrictPolicyRow = ({ policy, district }: DistrictPolicyRowProps) => {
+    const t = useTranslation()
+    const mustStayActive = district.active && policy.exclusiveRequired
+
     const onToggle = (active: boolean) => {
         logger.debug(`District policy toggled; district:${entityKey(district.entity)} policy:${policy.id} active:${active}`)
         setDistrictPolicyActive(district.entity, policy.entity, active)
@@ -25,6 +30,10 @@ export const DistrictPolicyRow = ({ policy, district }: DistrictPolicyRowProps) 
         setDistrictPolicyValue(district.entity, policy.entity, value)
     }
 
+    const tooltip = !district.available
+        ? <PolicyRequirementTooltip policy={policy} visitors={district.visitors} />
+        : mustStayActive ? t("requiredPolicyTooltip") : undefined
+
     return (
         <div className={css.districtRow}>
             <div className={css.districtHeader}>
@@ -32,7 +41,9 @@ export const DistrictPolicyRow = ({ policy, district }: DistrictPolicyRowProps) 
                     checked={district.active}
                     onChange={onToggle}
                     label={district.name}
-                    className={css.districtToggle}
+                    disabled={!district.available || mustStayActive}
+                    tooltip={tooltip}
+                    className={`${css.districtToggle} ${district.available ? "" : css.unavailable}`}
                 />
 
                 <div className={css.caretSpacer} />

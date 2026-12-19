@@ -1,3 +1,5 @@
+import { ReactNode } from "react"
+
 import { Color } from "cs2/bindings"
 import { Entity } from "cs2/utils"
 
@@ -95,6 +97,16 @@ export interface DistrictPolicyState {
     active: boolean
     // The value the district carries; only meaningful when the policy has a slider
     value: number
+    // Whether the district qualifies for the policy, or already has it on
+    available: boolean
+    // Visitors a park district has welcomed in total, or zero for any other district
+    visitors: number
+}
+
+// What unlocks a policy for the city, in the game's own format
+export interface PolicyRequirements {
+    requireAll: unknown[]
+    requireAny: unknown[]
 }
 
 // A district policy, with how every district of the focused group currently has it set
@@ -105,8 +117,30 @@ export interface GroupPolicy {
     id: string
     icon: string
     slider: PolicySlider | null
+    // Whether the city has yet to unlock the policy, which leaves it available to no district
+    locked: boolean
+    // Visitors a park district has to have welcomed before it qualifies, or zero when the policy asks for none
+    minVisitors: number
+    requirements: PolicyRequirements
+    // The policy's effects in the game's own format, which is how it tells park tiers apart
+    effects: unknown[]
+    // Shared by policies a district can only have one of, or null for a policy that stands alone
+    exclusiveGroup: Entity | null
+    // Whether the policy can only be switched off by switching on another of its exclusive group
+    exclusiveRequired: boolean
     // Empty when no group is focused, or when the focused group has no districts
     districts: DistrictPolicyState[]
+}
+
+// One heading of the game's own policy lists, such as the park tiers or a park level
+export interface PolicySection {
+    key: string
+    // Absent for the policies that need no unlocking
+    heading?: ReactNode
+    // The park level that unlocks the section, for sections that belong to one
+    level?: number
+    // Each entry is either one exclusive group's policies, or a single policy standing alone
+    groups: GroupPolicy[][]
 }
 
 export interface Group extends ResidentStats {

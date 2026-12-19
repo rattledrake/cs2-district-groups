@@ -170,7 +170,15 @@ namespace DistrictGroups
             return EntityManager.TryGetComponent(policy, out PolicySliderData slider) ? slider.m_Default : 0f;
         }
 
+        // How many visitors a park district has welcomed in total, or zero for any other district.
+        public int GetVisitors(Entity district)
+        {
+            return EntityManager.TryGetComponent(district, out LeisureDistrict park) ? park.m_EnterEvents : 0;
+        }
+
         // Switches the policy on or off across the group, leaving each district's own value alone.
+        //
+        // Switching it on passes over the districts that do not qualify for it.
         public void SetGroupPolicyActive(Entity group, Entity policy, bool active)
         {
             if (!EntityManager.TryGetBuffer(group, isReadOnly: true, out DynamicBuffer<DistrictGroupMember> members))
@@ -180,13 +188,21 @@ namespace DistrictGroups
             }
 
             float defaultValue = GetDefaultValue(policy);
+            PolicyRequirement requirement = GetRequirement(policy);
+            int applied = 0;
             foreach (DistrictGroupMember member in members)
             {
                 DistrictPolicyState state = GetDistrictState(member.m_District, policy, defaultValue);
+                if (active && !requirement.IsAvailableTo(GetVisitors(member.m_District), state.m_Active))
+                {
+                    continue;
+                }
+
                 m_PoliciesUISystem.SetPolicy(member.m_District, policy, active, state.m_Value);
+                applied++;
             }
 
-            Mod.log.Debug($"Group policy toggled; group:{group} policy:{policy} active:{active} districts:{members.Length}");
+            Mod.log.Debug($"Group policy toggled; group:{group} policy:{policy} active:{active} districts:{applied}");
         }
 
         // Gives the policy one shared value across every district of the group already carrying it.
@@ -219,6 +235,12 @@ namespace DistrictGroups
         public void SetDistrictPolicyActive(Entity district, Entity policy, bool active)
         {
             DistrictPolicyState state = GetDistrictState(district, policy, GetDefaultValue(policy));
+            if (active && !GetRequirement(policy).IsAvailableTo(GetVisitors(district), state.m_Active))
+            {
+                Mod.log.Warn($"Cannot activate policy, district does not qualify; district:{district} policy:{policy}");
+                return;
+            }
+
             m_PoliciesUISystem.SetPolicy(district, policy, active, state.m_Value);
             Mod.log.Debug($"District policy toggled; district:{district} policy:{policy} active:{active}");
         }
@@ -228,6 +250,14 @@ namespace DistrictGroups
         {
             m_PoliciesUISystem.SetPolicy(district, policy, active: true, value);
             Mod.log.Debug($"District policy value set; district:{district} policy:{policy} value:{value}");
+        }
+
+        private PolicyRequirement GetRequirement(Entity policy)
+        {
+            int minVisitors = EntityManager.TryGetComponent(policy, out MinimumParkVisitorsData minimum)
+                ? minimum.m_MinVisitors
+                : 0;
+            return new PolicyRequirement(EntityManager.HasEnabledComponent<Locked>(policy), minVisitors);
         }
 
         private void RebuildPolicies()
@@ -285,23 +315,32 @@ namespace DistrictGroups
                 return false;
             }
 
-            // A policy the city has not unlocked yet is left out, because there is nothing a group can do with it
-            if (EntityManager.HasEnabledComponent<Locked>(policy))
+            /*
+                The game lists park policies by the park level that unlocks them, so one still locked keeps its
+                place and shows what it takes to unlock. A locked city district policy has nothing to show.
+            */
+            PolicyRequirement requirement = GetRequirement(policy);
+            if (requirement.m_Locked && !EntityManager.HasComponent<OverlayDistrictPolicyData>(policy))
             {
                 return false;
             }
 
             bool hasSlider = EntityManager.TryGetComponent(policy, out PolicySliderData slider);
             int priority = EntityManager.TryGetComponent(policy, out UIObjectData uiObject) ? uiObject.m_Priority : 0;
+            int milestone = requirement.m_Locked ? ProgressionUtils.GetRequiredMilestone(EntityManager, policy) : 0;
+            EntityManager.TryGetComponent(policy, out ExclusivePolicyData exclusive);
 
             described = new DistrictPolicy(
                 policy,
                 prefab.name,
                 LocalizedPolicyName(prefab.name),
                 ImageSystem.GetIcon(prefab) ?? m_ImageSystem.placeholderIcon,
+                milestone,
                 priority,
                 hasSlider,
-                slider);
+                slider,
+                requirement,
+                exclusive);
             return true;
         }
 

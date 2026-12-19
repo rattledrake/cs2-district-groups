@@ -26,6 +26,9 @@ namespace DistrictGroups
 
         // The overlay's baked group-name labels
         OverlayLabels = 4,
+
+        // The visitor counts that decide which policies a park district qualifies for
+        ParkPolicies = 5,
     }
 
     // The one cadence everything that re-reads aggregate or derived data shares,

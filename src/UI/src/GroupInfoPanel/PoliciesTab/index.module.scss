@@ -6,6 +6,7 @@ $district-indent: 16rem;
 $policy-icon-size: 32rem;
 $caret-size: 36rem;
 $caret-gap: 8rem;
+$exclusive-indent: 18rem;
 
 .tab {
     display: flex;
@@ -20,6 +21,45 @@ $caret-gap: 8rem;
     flex: 1;
     min-height: 0;
     color: var(--textColorHighlightDim);
+}
+
+.sectionHeading {
+    margin-top: 20rem;
+    margin-left: 4rem;
+    color: var(--highlightLightBlue);
+    font-size: var(--fontSizeS);
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.subsectionHeading {
+    margin-top: 8rem;
+    color: var(--commonWhite);
+    font-size: var(--fontSizeXS);
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.exclusiveGroup {
+    --exclusivePolicyGap: var(--gap6);
+}
+
+.indented {
+    margin-left: $exclusive-indent;
+}
+
+.unavailable {
+    opacity: 0.5;
+}
+
+.visitorRequirement {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.visitorCount {
+    margin-left: $row-padding;
 }
 
 .policyRow {

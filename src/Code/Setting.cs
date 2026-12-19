@@ -104,7 +104,7 @@ namespace DistrictGroups
         [SettingsUISection(kTabGeneral, kSectionDefault)]
         public int RefreshRateSeconds { get; set; }
 
-        // Lets any group type set district policies; when off, only Civic groups can.
+        // Lets any group type set district policies; when off, only Civic and Parks groups can.
         [SettingsUISection(kTabGeneral, kSectionDefault)]
         public bool AllowPoliciesForAllGroupTypes { get; set; }
 

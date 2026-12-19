@@ -7,6 +7,8 @@ import { VT } from "./vanilla"
 interface CheckboxBaseProps {
     label?: string
     tooltip?: ReactNode
+    // Shows the state without letting it be changed
+    disabled?: boolean
     className?: string
     style?: CSSProperties
 }
@@ -37,6 +39,10 @@ export const Checkbox = (props: TwoStateCheckboxProps | MultistateCheckboxProps)
     const checkmarkState = isIndeterminate ? "undefined" : props.checked ? "checked" : ""
 
     const select = () => {
+        if (props.disabled) {
+            return
+        }
+
         if (props.multistate === true) {
             props.onMultistateChange(props.checked === undefined ? false : props.checked ? undefined : true)
             return
@@ -49,7 +55,7 @@ export const Checkbox = (props: TwoStateCheckboxProps | MultistateCheckboxProps)
         <Tooltip tooltip={props.tooltip}>
             <div
                 className={props.className}
-                style={{ display: "flex", alignItems: "center", cursor: "pointer", ...props.style }}
+                style={{ display: "flex", alignItems: "center", cursor: props.disabled ? "default" : "pointer", ...props.style }}
                 onClick={select}
             >
                 {props.label !== undefined && (
