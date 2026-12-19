@@ -1,6 +1,10 @@
+using Colossal.PSI.Common;
+using Colossal.Serialization.Entities;
 using Colossal.UI.Binding;
+using Game;
 using Game.Areas;
 using Game.Common;
+using Game.Dlc;
 using Game.Policies;
 using Game.Prefabs;
 using Game.Rendering;
@@ -79,6 +83,9 @@ namespace DistrictGroups
         // at the moment our panel opened, so closing our panel restores it —
         // the two panels share the same screen corner and shouldn't compete.
         private Entity m_SavedSelection = Entity.Null;
+
+        // Whether the player owns Park Adventures, the DLC that park districts come with.
+        private bool m_OwnsParkAdventures;
 
         private RawValueBinding m_GroupsBinding;
         private RawValueBinding m_ServiceBuildingsBinding;
@@ -184,6 +191,14 @@ namespace DistrictGroups
             SetupPolicyBindings();
         }
 
+        protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
+        {
+            base.OnGameLoadingComplete(purpose, mode);
+
+            m_OwnsParkAdventures = PlatformManager.instance.IsDlcOwned(Dlc.ParkAdventures);
+            Mod.log.Debug($"Checked Park Adventures ownership; owned:{m_OwnsParkAdventures}");
+        }
+
         protected override void OnUpdate()
         {
             base.OnUpdate();
@@ -279,6 +294,9 @@ namespace DistrictGroups
             // Lets the UI drop its own Debug lines before paying to send them over
             AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "debugLogging",
                 () => Mod.log.isDebugEnabled));
+
+            AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "ownsParkAdventures",
+                () => m_OwnsParkAdventures));
 
             AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "selectedBuildingHasGroupAssignment",
                 () => EntityManager.Exists(m_SelectedInfoUISystem.selectedEntity)

@@ -2,6 +2,8 @@ import { ReactNode } from "react"
 
 import { Dropdown, Tooltip } from "cs2/ui"
 
+import { useIsTypeAvailable } from "../constants"
+
 import css from "./GroupTypeSelector.module.scss"
 import { SrcIcon } from "./icons"
 import { VC, VT } from "./vanilla"
@@ -16,6 +18,7 @@ export const GroupTypeSelector = (props: {
     tooltip?: ReactNode
     className?: string
 }) => {
+    const isTypeAvailable = useIsTypeAvailable()
     const label = props.labels[props.value] ?? "?"
 
     const selector = (
@@ -25,7 +28,7 @@ export const GroupTypeSelector = (props: {
         <Tooltip key={props.value} tooltip={props.tooltip}>
             <Dropdown
                 theme={VT.editorDropdown}
-                content={props.labels.map((optionLabel, i) => (
+                content={props.labels.map((optionLabel, i) => isTypeAvailable(i) && (
                     <VC.DropdownItem
                         key={i}
                         value={i}

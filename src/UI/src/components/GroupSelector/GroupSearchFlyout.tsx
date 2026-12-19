@@ -3,7 +3,7 @@ import { MouseEvent, RefObject, useState } from "react"
 import { Button, Scrollable, Tooltip } from "cs2/ui"
 import { Entity, entityKey } from "cs2/utils"
 
-import { useTypeLabels, kUITopOffset } from "../../constants"
+import { kUITopOffset, useIsTypeAvailable, useTypeLabels } from "../../constants"
 import { colorToCss } from "../../shared"
 import { useTranslation } from "../../utils/locale"
 import { useEnterExitPhase } from "../../utils/useEnterExitPhase"
@@ -38,6 +38,7 @@ interface GroupSearchFlyoutProps {
 export const GroupSearchFlyout = (props: GroupSearchFlyoutProps) => {
     const t = useTranslation()
     const typeLabels = useTypeLabels()
+    const isTypeAvailable = useIsTypeAvailable()
     const [query, setQuery] = useState("")
     const [searchFocused, setSearchFocused] = useState(false)
     // This component is only ever mounted by its parent while it should be
@@ -55,6 +56,7 @@ export const GroupSearchFlyout = (props: GroupSearchFlyoutProps) => {
             : [kGenericGroupType]
     )
     const sections = groupCandidatesByType(props.candidates, props.buildingType)
+        .filter((section) => isTypeAvailable(section.type))
         .map((section) => ({
             ...section,
             options: trimmedQuery.length === 0

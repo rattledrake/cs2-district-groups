@@ -43,6 +43,9 @@ export const selectedBuildingHasGroupAssignment$ = bindValue<boolean>(
     false
 )
 
+// Whether the player owns the DLC that park districts come with
+export const ownsParkAdventures$ = bindValue<boolean>(mod.id, "ownsParkAdventures", false)
+
 // True only in a Debug build of the C# side
 export const isDebugBuild$ = bindValue<boolean>(mod.id, "isDebugBuild", false)
 

@@ -13,7 +13,7 @@ import { GroupTypeSelector } from "../components/GroupTypeSelector"
 import { glyphIconSrc } from "../components/icons"
 import { SelectDistrictsButton } from "../components/SelectDistrictsButton"
 import { VC, VF, VT } from "../components/vanilla"
-import { kGenericType, kGroupInfoPanelMaxWidth, kPanelWidth, kParksType, kTypeIcons, useTypeLabels } from "../constants"
+import { kGenericType, kGroupInfoPanelMaxWidth, kPanelWidth, kParksType, kTypeIcons, useIsTypeAvailable, useTypeLabels } from "../constants"
 import { markdownRenderer } from "../shared"
 import {
     clearFocusedGroup,
@@ -64,6 +64,7 @@ let lastGroupInfoTab = GroupInfoTab.Overview
 export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) => {
     const t = useTranslation()
     const typeLabels = useTypeLabels()
+    const isTypeAvailable = useIsTypeAvailable()
     const selectingGroup = useValue(selectingGroup$)
     const selectingDistricts = entityEquals(selectingGroup, group.entity)
     const showOverlay = useValue(showOverlay$)
@@ -97,7 +98,9 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
                 t("typePickerTooltipLine1"),
                 t("typePickerTooltipLine2"),
                 t("typePickerTooltipLine3"),
-                t("typePickerTooltipLine4", { type: typeLabels[kParksType] }),
+                ...(isTypeAvailable(kParksType)
+                    ? [t("typePickerTooltipLine4", { type: typeLabels[kParksType] })]
+                    : []),
             ]}
         />
     )

@@ -1,3 +1,6 @@
+import { useValue } from "cs2/api"
+
+import { ownsParkAdventures$ } from "./bindings"
 import { gameIconSrc, modIconSrc } from "./components/icons"
 import { VanillaLabel, VanillaLocale, useTranslation, useVanillaLabels } from "./utils/locale"
 
@@ -78,6 +81,13 @@ export const useTypeLabels = (): string[] => {
     ])
 
     return [t("typeGeneric"), ...serviceTypes]
+}
+
+// Tells whether a group type should be offered to the player; Parks needs the DLC that park districts come with.
+export const useIsTypeAvailable = (): ((type: number) => boolean) => {
+    const ownsParkAdventures = useValue(ownsParkAdventures$)
+
+    return (type) => type !== kParksType || ownsParkAdventures
 }
 
 // What the game calls the kind of district that groups of this type hold.
