@@ -37,6 +37,10 @@ export interface ResidentStats {
     garbageGeneration: number
     // Mail waiting to be sent or received across the district's mail-producing buildings
     mailGeneration: number
+    // How strongly the buildings in a park district draw tourists to the city
+    touristAppeal: number
+    // Average visits a month to a park district, by tourists and residents alike
+    monthlyVisitors: number
 }
 
 // A service building assigned to a group, with the per-building numbers its buildings row shows

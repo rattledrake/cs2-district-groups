@@ -247,6 +247,8 @@ export const VanillaLocale = {
     storedMail: { id: "SelectedInfoPanel.MAIL_STORED_MAIL[Stored]", fallback: "Stored Mail" },
     mailAccumulation: { id: "Infoviews.INFOMODE[Mail Accumulation]", fallback: "Mail Accumulation" },
     mailStorage: { id: "Properties.MAIL_STORAGE_CAPACITY", fallback: "Storage Capacity" },
+    monthlyVisitors: { id: "ParkManagement.MONTHLY_VISITORS", fallback: "Monthly Visitors" },
+    touristAppeal: { id: "ParkManagement.TOURIST_ATTRACTIVENESS", fallback: "Tourist Appeal" },
     focusTooltip: {
         id: "SelectedInfoPanel.TOOLTIP[ActionsSectionFocus]",
         fallback: "Center the camera on the selected item.",

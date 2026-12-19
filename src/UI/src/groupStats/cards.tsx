@@ -187,8 +187,21 @@ const kCardStats: CardStat[][] = [
             label: <GameText label={VanillaLocale.storedMail} />,
         }),
     ],
-    // Every resident figure is counted by city district, so a park district has none to read out
-    [],
+    // Every resident figure is counted by city district, so a park district reads out who it draws in instead
+    [
+        reading({
+            icon: gameIconSrc("Tourist"),
+            unit: Unit.Integer,
+            of: (group) => group.monthlyVisitors,
+            label: <GameText label={VanillaLocale.monthlyVisitors} />,
+        }),
+        reading({
+            icon: gameIconSrc("TourismAppeal"),
+            unit: Unit.Integer,
+            of: (group) => group.touristAppeal,
+            label: <GameText label={VanillaLocale.touristAppeal} />,
+        }),
+    ],
 ]
 
 // What a group of this type reads out on its card beyond its district and building counts.

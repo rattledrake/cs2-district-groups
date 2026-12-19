@@ -183,6 +183,12 @@ namespace DistrictGroups
         // Summed MailProducer backlog, sending plus receiving, across the district's mail-producing buildings - the mail
         // waiting on the group's post facilities' storage.
         public int m_MailGenerationSum;
+        // Park districts among the districts added together, which is 1 or 0 for a single district.
+        public int m_ParkDistrictCount;
+        // Summed AttractivenessProvider.m_Attractiveness across the park district's buildings.
+        public int m_TouristAppealSum;
+        // Average visits a month to the park district, added together across districts rather than averaged again.
+        public int m_MonthlyVisitorSum;
 
         // Folds another district's totals into these.
         public void Add(DistrictStats other)
@@ -207,6 +213,9 @@ namespace DistrictGroups
             m_GarbageAccumulationSum += other.m_GarbageAccumulationSum;
             m_GarbageProducerCount += other.m_GarbageProducerCount;
             m_MailGenerationSum += other.m_MailGenerationSum;
+            m_ParkDistrictCount += other.m_ParkDistrictCount;
+            m_TouristAppealSum += other.m_TouristAppealSum;
+            m_MonthlyVisitorSum += other.m_MonthlyVisitorSum;
         }
 
         // The m_EligibleSums/m_EnrolledCounts lane a school level is counted in, or false for a level outside the city's
@@ -308,6 +317,14 @@ namespace DistrictGroups
             stats.m_GarbageProducerCount == 0
                 ? DistrictGroupsUISystem.kNoValue
                 : (int)math.round(math.max(0f, stats.m_GarbageAccumulationSum));
+
+        // How strongly the park districts draw tourists to the city, or kNoValue when there are none.
+        public int TouristAppeal(DistrictStats stats) =>
+            stats.m_ParkDistrictCount == 0 ? DistrictGroupsUISystem.kNoValue : stats.m_TouristAppealSum;
+
+        // How many visits the park districts average in a month, or kNoValue when there are none.
+        public int MonthlyVisitors(DistrictStats stats) =>
+            stats.m_ParkDistrictCount == 0 ? DistrictGroupsUISystem.kNoValue : stats.m_MonthlyVisitorSum;
     }
 
     // A named, typed set of base districts.

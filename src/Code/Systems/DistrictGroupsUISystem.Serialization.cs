@@ -575,6 +575,10 @@ namespace DistrictGroups
             writer.Write(reader.DeathsPerDay(stats));
             writer.PropertyName("garbageGeneration");
             writer.Write(reader.GarbageGeneration(stats));
+            writer.PropertyName("touristAppeal");
+            writer.Write(reader.TouristAppeal(stats));
+            writer.PropertyName("monthlyVisitors");
+            writer.Write(reader.MonthlyVisitors(stats));
         }
     }
 }

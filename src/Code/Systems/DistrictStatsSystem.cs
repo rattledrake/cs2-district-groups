@@ -32,6 +32,8 @@ namespace DistrictGroups
         private const int kElementaryEligibleAgeDays = 10;
         // How many rejections vanilla lets a citizen collect before it stops offering them higher education.
         private const int kMaxFailedEducationAttempts = 3;
+        // How many simulation frames a day lasts, which is also the month the game counts park visitors by.
+        private const float kFramesPerMonth = 262144f;
 
         // Every building somebody lives in, rented or sheltered, keyed to a district via CurrentDistrict.
         private EntityQuery m_ResidentHomeQuery;
@@ -49,6 +51,8 @@ namespace DistrictGroups
         private EntityQuery m_GarbageParameterQuery;
         // Mail-producing buildings, keyed to a district via CurrentDistrict.
         private EntityQuery m_MailProducerQuery;
+        // Buildings that draw tourists, keyed to a park district via CurrentOverlayDistrict.
+        private EntityQuery m_ParkAttractionQuery;
         // Holds the wealth thresholds the average household wealth is bucketed against.
         private EntityQuery m_CitizenHappinessParameterQuery;
         // Holds the crime accumulation ceiling a district's average crime is read as a share of.
@@ -88,11 +92,14 @@ namespace DistrictGroups
         private ComponentLookup<CurrentDistrict> m_BuildingDistricts;
         // What a district's own membership is tested with while the scope is being collected.
         private ComponentLookup<District> m_DistrictAreas;
+        // Marks a park district, and carries the visits its monthly average is worked out from.
+        private ComponentLookup<LeisureDistrict> m_ParkDistricts;
         private ComponentLookup<Game.Common.Deleted> m_DeletedEntities;
         private BufferLookup<DistrictGroupMember> m_GroupMembers;
 
         private ComponentLookup<Game.Buildings.CrimeProducer> m_CrimeProducers;
         private ComponentLookup<Game.Buildings.MailProducer> m_MailProducers;
+        private ComponentLookup<Game.Buildings.AttractivenessProvider> m_AttractivenessProviders;
 
         /*
             All the items needed to recreate the fire hazard algorithm since it's not fully exposed by the game.
@@ -139,6 +146,7 @@ namespace DistrictGroups
         private NativeList<ScopedBuilding> m_CrimeProducerBuildings;
         private NativeList<ScopedBuilding> m_FlammableBuildings;
         private NativeList<ScopedBuilding> m_MailProducerBuildings;
+        private NativeList<ScopedBuilding> m_ParkAttractions;
         // Every hospital in the city, unnarrowed: a patient is credited to their own home district, which is not
         // necessarily the one the hospital sits in.
         private NativeList<Entity> m_Hospitals;
@@ -147,6 +155,7 @@ namespace DistrictGroups
         private NativeList<SumAndCount> m_FireRiskTotals;
         private NativeList<int> m_PatientTotals;
         private NativeList<int> m_MailTotals;
+        private NativeList<ParkTotals> m_ParkTotals;
 
         private JobHandle m_SweepHandle;
         private bool m_SweepInFlight;
@@ -197,6 +206,14 @@ namespace DistrictGroups
         {
             public float m_Sum;
             public int m_Count;
+        }
+
+        // What the park sweep found for one district, left empty for a city district.
+        private struct ParkTotals
+        {
+            public bool m_IsParkDistrict;
+            public int m_TouristAppeal;
+            public int m_MonthlyVisitors;
         }
 
         protected override void OnCreate()
@@ -274,6 +291,12 @@ namespace DistrictGroups
                 ComponentType.ReadOnly<CurrentDistrict>(),
                 ComponentType.Exclude<Game.Tools.Temp>(),
                 ComponentType.Exclude<Game.Common.Deleted>());
+            m_ParkAttractionQuery = GetEntityQuery(
+                ComponentType.ReadOnly<Building>(),
+                ComponentType.ReadOnly<Game.Buildings.AttractivenessProvider>(),
+                ComponentType.ReadOnly<CurrentOverlayDistrict>(),
+                ComponentType.Exclude<Game.Tools.Temp>(),
+                ComponentType.Exclude<Game.Common.Deleted>());
             m_CitizenHappinessParameterQuery = GetEntityQuery(ComponentType.ReadOnly<CitizenHappinessParameterData>());
             m_PoliceConfigurationQuery = GetEntityQuery(ComponentType.ReadOnly<PoliceConfigurationData>());
             m_HealthcareParameterQuery = GetEntityQuery(ComponentType.ReadOnly<HealthcareParameterData>());
@@ -299,11 +322,13 @@ namespace DistrictGroups
             m_HomelessHouseholds = GetComponentLookup<HomelessHousehold>(true);
             m_BuildingDistricts = GetComponentLookup<CurrentDistrict>(true);
             m_DistrictAreas = GetComponentLookup<District>(true);
+            m_ParkDistricts = GetComponentLookup<LeisureDistrict>(true);
             m_DeletedEntities = GetComponentLookup<Game.Common.Deleted>(true);
             m_GroupMembers = GetBufferLookup<DistrictGroupMember>(true);
 
             m_CrimeProducers = GetComponentLookup<Game.Buildings.CrimeProducer>(true);
             m_MailProducers = GetComponentLookup<Game.Buildings.MailProducer>(true);
+            m_AttractivenessProviders = GetComponentLookup<Game.Buildings.AttractivenessProvider>(true);
 
             m_Buildings = GetComponentLookup<Building>(true);
             m_BuildingPrefabs = GetComponentLookup<PrefabRef>(true);
@@ -334,11 +359,13 @@ namespace DistrictGroups
             m_CrimeProducerBuildings = new NativeList<ScopedBuilding>(Allocator.Persistent);
             m_FlammableBuildings = new NativeList<ScopedBuilding>(Allocator.Persistent);
             m_MailProducerBuildings = new NativeList<ScopedBuilding>(Allocator.Persistent);
+            m_ParkAttractions = new NativeList<ScopedBuilding>(Allocator.Persistent);
             m_Hospitals = new NativeList<Entity>(Allocator.Persistent);
             m_CrimeTotals = new NativeList<SumAndCount>(Allocator.Persistent);
             m_FireRiskTotals = new NativeList<SumAndCount>(Allocator.Persistent);
             m_PatientTotals = new NativeList<int>(Allocator.Persistent);
             m_MailTotals = new NativeList<int>(Allocator.Persistent);
+            m_ParkTotals = new NativeList<ParkTotals>(Allocator.Persistent);
         }
 
         protected override void OnDestroy()
@@ -355,11 +382,13 @@ namespace DistrictGroups
             m_CrimeProducerBuildings.Dispose();
             m_FlammableBuildings.Dispose();
             m_MailProducerBuildings.Dispose();
+            m_ParkAttractions.Dispose();
             m_Hospitals.Dispose();
             m_CrimeTotals.Dispose();
             m_FireRiskTotals.Dispose();
             m_PatientTotals.Dispose();
             m_MailTotals.Dispose();
+            m_ParkTotals.Dispose();
             base.OnDestroy();
         }
 
@@ -446,6 +475,7 @@ namespace DistrictGroups
             m_ScopeSeen.Clear();
             m_GroupMembers.Update(this);
             m_DistrictAreas.Update(this);
+            m_ParkDistricts.Update(this);
             m_DeletedEntities.Update(this);
 
             using NativeArray<Entity> groups = m_GroupSystem.GetGroups(Allocator.Temp);
@@ -464,7 +494,8 @@ namespace DistrictGroups
                         pruning happens in DistrictGroupSyncSystem and on load, so a stale entry here is
                         only ever one this update has not seen pruned yet.
                     */
-                    bool isLiveDistrict = m_DistrictAreas.HasComponent(district)
+                    bool isDistrict = m_DistrictAreas.HasComponent(district) || m_ParkDistricts.HasComponent(district);
+                    bool isLiveDistrict = isDistrict
                         && !m_DeletedEntities.HasComponent(district);
 
                     if (!isLiveDistrict)
@@ -508,6 +539,7 @@ namespace DistrictGroups
             CollectScoped(m_CrimeProducerQuery, m_CrimeProducerBuildings);
             CollectScoped(m_FlammableBuildingQuery, m_FlammableBuildings);
             CollectScoped(m_MailProducerQuery, m_MailProducerBuildings);
+            CollectParkAttractions();
             CollectHospitals();
 
             GarbageContext garbage = GetGarbageContext();
@@ -539,6 +571,8 @@ namespace DistrictGroups
             NativeArray<int> patientTotals = m_PatientTotals.AsArray();
             NativeArray<ScopedBuilding> mailProducers = m_MailProducerBuildings.AsArray();
             NativeArray<int> mailTotals = m_MailTotals.AsArray();
+            NativeArray<ScopedBuilding> parkAttractions = m_ParkAttractions.AsArray();
+            NativeArray<ParkTotals> parkTotals = m_ParkTotals.AsArray();
 
             // Every sweep only reads the world and writes into an output of its own, so they all run alongside each other.
             JobHandle crime = new SweepCrimeJob
@@ -552,6 +586,15 @@ namespace DistrictGroups
                 m_Buildings = mailProducers,
                 m_MailProducers = m_MailProducers,
                 m_Totals = mailTotals,
+            }.Schedule(Dependency);
+            JobHandle parks = new SweepParksJob
+            {
+                m_Buildings = parkAttractions,
+                m_Districts = districts,
+                m_AttractivenessProviders = m_AttractivenessProviders,
+                m_ParkDistricts = m_ParkDistricts,
+                m_SimulationFrame = m_SimulationSystem.frameIndex,
+                m_Totals = parkTotals,
             }.Schedule(Dependency);
             JobHandle fireRisk = new SweepFireHazardJob
             {
@@ -631,6 +674,7 @@ namespace DistrictGroups
                 m_FireRiskTotals = fireRiskTotals,
                 m_PatientTotals = patientTotals,
                 m_MailTotals = mailTotals,
+                m_ParkTotals = parkTotals,
                 m_ResidentHomes = residentHomes,
                 m_ResidentResults = residentResults,
                 m_GarbageProducers = garbageProducers,
@@ -638,7 +682,8 @@ namespace DistrictGroups
                 m_Totals = totals,
             }.Schedule(JobHandle.CombineDependencies(
                 JobHandle.CombineDependencies(crime, mail, fireRisk),
-                JobHandle.CombineDependencies(patients, residents, garbageRates)));
+                JobHandle.CombineDependencies(patients, residents, garbageRates),
+                parks));
 
             Dependency = m_SweepHandle;
             m_SweepInFlight = true;
@@ -658,6 +703,7 @@ namespace DistrictGroups
             ClearPerDistrict(m_FireRiskTotals);
             ClearPerDistrict(m_PatientTotals);
             ClearPerDistrict(m_MailTotals);
+            ClearPerDistrict(m_ParkTotals);
         }
 
         // Gives one per-district output an empty entry for every district in scope.
@@ -686,6 +732,24 @@ namespace DistrictGroups
             }
 
             return buildings.Length;
+        }
+
+        // Narrows the buildings that draw tourists down to the ones inside a park district in scope.
+        private void CollectParkAttractions()
+        {
+            using NativeArray<Entity> buildings = m_ParkAttractionQuery.ToEntityArray(Allocator.Temp);
+            using NativeArray<CurrentOverlayDistrict> districts =
+                m_ParkAttractionQuery.ToComponentDataArray<CurrentOverlayDistrict>(Allocator.Temp);
+
+            m_ParkAttractions.Clear();
+
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                if (m_ScopeSlots.TryGetValue(districts[i].m_District, out int slot))
+                {
+                    m_ParkAttractions.Add(new ScopedBuilding { m_Building = buildings[i], m_Slot = slot });
+                }
+            }
         }
 
         private void CollectResidentHomes()
@@ -760,6 +824,8 @@ namespace DistrictGroups
                 $"fire_risk_building_count:{total.m_FireRiskBuildingCount} fire_risk_sum:{total.m_FireRiskSum:F1} " +
                 $"settled_resident_count:{total.m_SettledResidentCount} health_sum:{total.m_HealthSum} " +
                 $"active_patient_count:{total.m_ActivePatientCount} mail_generation_sum:{total.m_MailGenerationSum} " +
+                $"park_district_count:{total.m_ParkDistrictCount} tourist_appeal_sum:{total.m_TouristAppealSum} " +
+                $"monthly_visitor_sum:{total.m_MonthlyVisitorSum} " +
                 $"deathcare_ready:{m_SweepDeathcareReady} " +
                 $"education_ready:{m_SweepEducationReady} city_modifiers:{m_SweepHasCityModifiers} " +
                 $"eligible_elementary:{total.m_EligibleSums.x:F1} eligible_high_school:{total.m_EligibleSums.y:F1} " +
@@ -870,6 +936,7 @@ namespace DistrictGroups
 
             m_CrimeProducers.Update(this);
             m_MailProducers.Update(this);
+            m_AttractivenessProviders.Update(this);
 
             m_Buildings.Update(this);
             m_BuildingPrefabs.Update(this);
@@ -967,6 +1034,59 @@ namespace DistrictGroups
 
                     m_Totals[scoped.m_Slot] += producer.m_SendingMail + producer.receivingMail;
                 }
+            }
+        }
+
+        // Every park district's tourist appeal and average monthly visitors.
+        private struct SweepParksJob : IJob
+        {
+            [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
+            [ReadOnly] public NativeArray<Entity> m_Districts;
+            [ReadOnly] public ComponentLookup<Game.Buildings.AttractivenessProvider> m_AttractivenessProviders;
+            [ReadOnly] public ComponentLookup<LeisureDistrict> m_ParkDistricts;
+            public uint m_SimulationFrame;
+            public NativeArray<ParkTotals> m_Totals;
+
+            public void Execute()
+            {
+                for (int slot = 0; slot < m_Districts.Length; slot++)
+                {
+                    if (!m_ParkDistricts.TryGetComponent(m_Districts[slot], out LeisureDistrict park))
+                    {
+                        continue;
+                    }
+
+                    ParkTotals totals = m_Totals[slot];
+                    totals.m_IsParkDistrict = true;
+                    totals.m_MonthlyVisitors = GetMonthlyVisitors(park);
+                    m_Totals[slot] = totals;
+                }
+
+                foreach (ScopedBuilding scoped in m_Buildings)
+                {
+                    if (!m_AttractivenessProviders.TryGetComponent(
+                        scoped.m_Building, out Game.Buildings.AttractivenessProvider provider))
+                    {
+                        continue;
+                    }
+
+                    ParkTotals totals = m_Totals[scoped.m_Slot];
+                    totals.m_TouristAppeal += provider.m_Attractiveness;
+                    m_Totals[scoped.m_Slot] = totals;
+                }
+            }
+
+            // The district's visits averaged over every month since its first one.
+            private int GetMonthlyVisitors(LeisureDistrict park)
+            {
+                /*
+                    The game keeps only a lifetime count of visits and the frame of the first one, and makes no
+                    distinction between tourists and residents. A park open for less than a month reads as the
+                    visits it has had so far, since stretching those over a whole month would overstate it.
+                */
+                bool hasOpened = park.m_FirstVisitorFrame != 0 && m_SimulationFrame >= park.m_FirstVisitorFrame;
+                float months = hasOpened ? (m_SimulationFrame - park.m_FirstVisitorFrame) / kFramesPerMonth : 0f;
+                return months <= 1f ? park.m_EnterEvents : (int)(park.m_EnterEvents / months);
             }
         }
 
@@ -1140,6 +1260,7 @@ namespace DistrictGroups
             [ReadOnly] public NativeArray<SumAndCount> m_FireRiskTotals;
             [ReadOnly] public NativeArray<int> m_PatientTotals;
             [ReadOnly] public NativeArray<int> m_MailTotals;
+            [ReadOnly] public NativeArray<ParkTotals> m_ParkTotals;
             [ReadOnly] public NativeArray<ScopedBuilding> m_ResidentHomes;
             [ReadOnly] public NativeArray<DistrictStats> m_ResidentResults;
             [ReadOnly] public NativeArray<ScopedBuilding> m_GarbageProducers;
@@ -1158,6 +1279,9 @@ namespace DistrictGroups
                     totals.m_FireRiskBuildingCount = m_FireRiskTotals[slot].m_Count;
                     totals.m_ActivePatientCount = m_PatientTotals[slot];
                     totals.m_MailGenerationSum = m_MailTotals[slot];
+                    totals.m_ParkDistrictCount = m_ParkTotals[slot].m_IsParkDistrict ? 1 : 0;
+                    totals.m_TouristAppealSum = m_ParkTotals[slot].m_TouristAppeal;
+                    totals.m_MonthlyVisitorSum = m_ParkTotals[slot].m_MonthlyVisitors;
                     m_Totals[slot] = totals;
                 }
 
