@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "그룹의 **유형**을 변경합니다." },
                 { LocalizationKey.TypePickerTooltipLine2, "**시민** 그룹은 모든 서비스 건물에 할당할 수 있습니다." },
                 { LocalizationKey.TypePickerTooltipLine3, "다른 모든 유형은 일치하는 서비스 건물에만 사용할 수 있습니다." },
+                { LocalizationKey.TypePickerTooltipLine4, "**공원 지구**는 **{TYPE}** 그룹에만 추가할 수 있으며, 이 그룹에는 다른 지구를 추가할 수 없습니다. 이 유형으로 변경하거나 이 유형에서 다른 유형으로 변경하면 그룹의 모든 지구가 제거됩니다." },
                 { LocalizationKey.DeleteGroupConfirmMessage, "\"{NAME}\"이(가) {COUNT}개의 서비스 건물에 할당되어 있습니다.\n할당된 서비스 건물은 다시 도시 전역을 대상으로 서비스를 제공합니다." },
                 { LocalizationKey.DeleteGroupDialogTitle, "지구 그룹을 삭제하시겠습니까?" },
                 { LocalizationKey.RemoveMemberTooltip, "그룹에서 이 지구을 제거합니다." },

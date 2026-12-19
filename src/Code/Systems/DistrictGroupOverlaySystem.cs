@@ -435,8 +435,12 @@ namespace DistrictGroups
         private void ApplyAreasVisibility()
         {
             bool shouldShow = m_Visible && m_AreasVisible;
+            // Only the kind of district that groups of the filtered type can hold is worth showing.
+            AreaTypeMask districtAreas = GroupServiceTypes.HoldsParkDistricts((GroupServiceType)m_TypeFilter)
+                ? AreaTypeMask.OverlayDistricts
+                : AreaTypeMask.Districts;
             kRequireAreasProperty?.SetValue(m_DefaultToolSystem,
-                shouldShow ? AreaTypeMask.Districts : AreaTypeMask.None);
+                shouldShow ? districtAreas : AreaTypeMask.None);
         }
 
         public void SetTypeFilter(int type)
@@ -449,6 +453,7 @@ namespace DistrictGroups
 
             Mod.log.Debug($"Setting overlay filter; type:{type}");
             m_TypeFilter = type;
+            ApplyAreasVisibility();
 
             // signal that the snapshot and everything drawn from it need to be rebuilt
             m_DirtyFlags |= OverlayDirtyFlags.All;

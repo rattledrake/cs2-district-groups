@@ -16,10 +16,19 @@ namespace DistrictGroups
             m_ServiceBuildingQuery = GetEntityQuery(
                 ComponentType.ReadOnly<ServiceDistrict>(),
                 ComponentType.Exclude<Game.Common.Deleted>());
-            m_DistrictQuery = GetEntityQuery(
-                ComponentType.ReadOnly<District>(),
-                ComponentType.Exclude<Game.Common.Deleted>(),
-                ComponentType.Exclude<Game.Tools.Temp>());
+            m_DistrictQuery = GetEntityQuery(new EntityQueryDesc
+            {
+                Any = new[]
+                {
+                    ComponentType.ReadOnly<District>(),
+                    ComponentType.ReadOnly<LeisureDistrict>(),
+                },
+                None = new[]
+                {
+                    ComponentType.ReadOnly<Game.Common.Deleted>(),
+                    ComponentType.ReadOnly<Game.Tools.Temp>(),
+                },
+            });
         }
 
         // writes a human-readable, multi-line report to the log file for troubleshooting reports

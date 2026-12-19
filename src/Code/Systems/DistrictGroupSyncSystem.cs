@@ -18,10 +18,16 @@ namespace DistrictGroups
         protected override void OnCreate()
         {
             base.OnCreate();
-            m_DeletedDistrictQuery = GetEntityQuery(
-                ComponentType.ReadOnly<District>(),
-                ComponentType.ReadOnly<Deleted>(),
-                ComponentType.Exclude<Temp>());
+            m_DeletedDistrictQuery = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<Deleted>() },
+                Any = new[]
+                {
+                    ComponentType.ReadOnly<District>(),
+                    ComponentType.ReadOnly<LeisureDistrict>(),
+                },
+                None = new[] { ComponentType.ReadOnly<Temp>() },
+            });
             m_GroupQuery = GetEntityQuery(ComponentType.ReadOnly<DistrictGroupData>());
             m_GroupSystem = World.GetOrCreateSystemManaged<DistrictGroupSystem>();
             RequireForUpdate(m_DeletedDistrictQuery);

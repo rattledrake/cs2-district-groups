@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "グループの**タイプ**を変更します。" },
                 { LocalizationKey.TypePickerTooltipLine2, "**市民**グループは、どのサービス施設にも割り当てることができます。" },
                 { LocalizationKey.TypePickerTooltipLine3, "他のタイプは、対応するサービス施設にのみ割り当てることができます。" },
+                { LocalizationKey.TypePickerTooltipLine4, "**公園地区**を追加できるのは**{TYPE}**グループのみで、このグループに他の特区を追加することはできません。このタイプに変更するか、このタイプから変更すると、すべての特区がグループから削除されます。" },
                 { LocalizationKey.DeleteGroupConfirmMessage, "「{NAME}」は{COUNT}件のサービス施設に割り当てられています。\n割り当てられたサービス施設は、再び都市全体にサービスを提供するようになります。" },
                 { LocalizationKey.DeleteGroupDialogTitle, "特区グループを削除しますか?" },
                 { LocalizationKey.RemoveMemberTooltip, "この特区をグループから削除します。" },

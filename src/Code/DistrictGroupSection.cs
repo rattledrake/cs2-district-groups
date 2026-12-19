@@ -127,7 +127,8 @@ namespace DistrictGroups
                     : m_BuildingType == GroupServiceType.Generic
                         || type == m_BuildingType
                         || type == GroupServiceType.Generic;
-                if (matches && candidate != m_AssignedGroup)
+                bool canServe = m_GroupSystem.CanServeGroupType(selectedEntity, type);
+                if (matches && canServe && candidate != m_AssignedGroup)
                 {
                     candidates.Add(candidate);
                 }

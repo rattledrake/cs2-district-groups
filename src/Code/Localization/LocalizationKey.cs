@@ -31,6 +31,7 @@
         public const string TypePickerTooltipLine1 = "DistrictGroups.UI[TypePickerTooltipLine1]";
         public const string TypePickerTooltipLine2 = "DistrictGroups.UI[TypePickerTooltipLine2]";
         public const string TypePickerTooltipLine3 = "DistrictGroups.UI[TypePickerTooltipLine3]";
+        public const string TypePickerTooltipLine4 = "DistrictGroups.UI[TypePickerTooltipLine4]";
         public const string DeleteGroupConfirmMessage = "DistrictGroups.UI[DeleteGroupConfirmMessage]";
         public const string DeleteGroupDialogTitle = "DistrictGroups.UI[DeleteGroupDialogTitle]";
         public const string RemoveMemberTooltip = "DistrictGroups.UI[RemoveMemberTooltip]";

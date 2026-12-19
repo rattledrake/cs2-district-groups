@@ -112,10 +112,14 @@ namespace DistrictGroups
 
         private void WriteGroupPolicies(IJsonWriter writer)
         {
-            IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.Policies;
+            Entity focusedGroup = m_GroupSystem.FocusedGroup;
+            GroupServiceType focusedType = EntityManager.HasComponent<DistrictGroupData>(focusedGroup)
+                ? EntityManager.GetComponentData<DistrictGroupData>(focusedGroup).m_Type
+                : GroupServiceType.Generic;
+            IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(focusedType);
             m_DistrictPolicies.Update(this);
 
-            CollectPolicyDistricts(m_GroupSystem.FocusedGroup);
+            CollectPolicyDistricts(focusedGroup);
 
             writer.ArrayBegin(policies.Count);
             foreach (DistrictPolicy policy in policies)

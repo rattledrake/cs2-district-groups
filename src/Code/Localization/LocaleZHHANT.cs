@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "變更群組的**類型**。" },
                 { LocalizationKey.TypePickerTooltipLine2, "**市民**群組可指派給任何服務建築。" },
                 { LocalizationKey.TypePickerTooltipLine3, "其他所有類型僅適用於對應的服務建築。" },
+                { LocalizationKey.TypePickerTooltipLine4, "只有**{TYPE}**群組可以包含**公園行政區**，且不能包含任何其他行政區。切換為此類型或從此類型切換為其他類型時，會移除該群組中的所有行政區。" },
                 { LocalizationKey.DeleteGroupConfirmMessage, "「{NAME}」已指派給 {COUNT} 個服務建築。\n已指派的服務建築將重新服務整座城市。" },
                 { LocalizationKey.DeleteGroupDialogTitle, "刪除行政區群組？" },
                 { LocalizationKey.RemoveMemberTooltip, "將該行政區從群組中移除。" },

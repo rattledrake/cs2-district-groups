@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "更改市辖区组的**类型**。" },
                 { LocalizationKey.TypePickerTooltipLine2, "**市民**类型的市辖区组可分配给任何服务建筑。" },
                 { LocalizationKey.TypePickerTooltipLine3, "其他所有类型仅适用于匹配的服务建筑。" },
+                { LocalizationKey.TypePickerTooltipLine4, "只有**{TYPE}**类型的市辖区组可以包含**公园行政区**，且不能包含任何其他市辖区。切换为此类型或从此类型切换为其他类型时，会移除该组中的所有市辖区。" },
                 { LocalizationKey.DeleteGroupConfirmMessage, "“{NAME}”已分配给 {COUNT} 个服务建筑。\n已分配的服务建筑将再次为全市提供服务。" },
                 { LocalizationKey.DeleteGroupDialogTitle, "删除市辖区组？" },
                 { LocalizationKey.RemoveMemberTooltip, "将该市辖区从市辖区组中移除。" },

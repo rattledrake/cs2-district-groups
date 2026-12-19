@@ -1,6 +1,8 @@
 import { Color } from "cs2/bindings"
 import { Entity, entityEquals } from "cs2/utils"
 
+import { kParksType } from "../../constants"
+
 export const kGenericGroupType = 0
 
 export interface GroupOption {
@@ -15,13 +17,14 @@ export interface GroupSection {
     options: GroupOption[]
 }
 
+// The groups a building of this type may join; an unrecognized building joins any but a Parks group, which only a park depot can serve.
 export const eligibleGroups = (
     groups: GroupOption[],
     buildingType: number,
     assignedGroup?: Entity,
 ): GroupOption[] =>
     groups.filter((group) =>
-        (buildingType === kGenericGroupType
+        ((buildingType === kGenericGroupType && group.type !== kParksType)
             || group.type === buildingType
             || group.type === kGenericGroupType)
         && !entityEquals(group.entity, assignedGroup))

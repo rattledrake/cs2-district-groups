@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "Изменить **тип** группы." },
                 { LocalizationKey.TypePickerTooltipLine2, "Группы типа **Гражданский** можно назначить любому зданию службы." },
                 { LocalizationKey.TypePickerTooltipLine3, "Все остальные типы доступны только для соответствующих зданий служб." },
+                { LocalizationKey.TypePickerTooltipLine4, "Только группы типа **{TYPE}** могут содержать **парковые районы**, и никакие другие районы в них добавить нельзя. При переходе на этот тип или с него все районы удаляются из группы." },
                 { LocalizationKey.DeleteGroupConfirmMessage, "«{NAME}» назначена {COUNT} зданиям служб.\nНазначенные здания служб будут снова обслуживать весь город." },
                 { LocalizationKey.DeleteGroupDialogTitle, "Удалить группу районов?" },
                 { LocalizationKey.RemoveMemberTooltip, "Удалить район из группы." },

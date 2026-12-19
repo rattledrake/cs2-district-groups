@@ -51,7 +51,8 @@ namespace DistrictGroups
             }
 
             m_MemberGroups.Clear();
-            bool isDistrict = EntityManager.HasComponent<District>(selectedEntity)
+            bool isDistrict = (EntityManager.HasComponent<District>(selectedEntity)
+                    || EntityManager.HasComponent<LeisureDistrict>(selectedEntity))
                 && EntityManager.HasComponent<Area>(selectedEntity);
             if (isDistrict)
             {

@@ -1,7 +1,9 @@
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Areas;
+using Game.Prefabs;
 using Game.Tools;
+using Unity.Collections;
 using Unity.Entities;
 
 namespace DistrictGroups
@@ -10,7 +12,7 @@ namespace DistrictGroups
     // add/remove them from a group's member list, mirroring vanilla's own
     // "Select operating districts" tool on service buildings
     //
-    // The vanilla tool only knows how to write into a ServiceDistrict buffer on
+    // The vanilla tool only knows how to write into an operating district buffer on
     // whatever entity is set as its selectionOwner. Rather than attach that
     // buffer to our persisted group entities, give the tool a disposable scratch
     // entity, and mirror its buffer contents into the real group's DistrictGroupMember
@@ -20,6 +22,8 @@ namespace DistrictGroups
         private DefaultToolSystem m_DefaultToolSystem;
         private SelectionToolSystem m_SelectionToolSystem;
         private DistrictGroupSystem m_GroupSystem;
+        // Building prefabs that name the kinds of overlay district they can serve.
+        private EntityQuery m_OverlayServicePrefabQuery;
 
         // Needs to be recreated fresh for every selection session
         private Entity m_ScratchEntity = Entity.Null;
@@ -33,6 +37,7 @@ namespace DistrictGroups
             m_DefaultToolSystem = World.GetOrCreateSystemManaged<DefaultToolSystem>();
             m_SelectionToolSystem = World.GetOrCreateSystemManaged<SelectionToolSystem>();
             m_GroupSystem = World.GetOrCreateSystemManaged<DistrictGroupSystem>();
+            m_OverlayServicePrefabQuery = GetEntityQuery(ComponentType.ReadOnly<ServiceOverlayDistrictData>());
 
             // if the player switches to a different tool, just toggle off
             m_ToolSystem.EventToolChanged = (System.Action<ToolBaseSystem>)System.Delegate.Combine(
@@ -88,7 +93,7 @@ namespace DistrictGroups
 
             Mod.log.Debug($"Starting district selection; group:{group}");
             m_SelectingGroup = group;
-            CreateScratchEntity();
+            CreateScratchEntity(group);
             SeedScratchFromGroup(group);
             m_SelectionToolSystem.selectionOwner = m_ScratchEntity;
             m_SelectionToolSystem.selectionType = SelectionType.ServiceDistrict;
@@ -120,11 +125,44 @@ namespace DistrictGroups
             DestroyScratchEntity();
         }
 
-        private void CreateScratchEntity()
+        private void CreateScratchEntity(Entity group)
         {
+            /*
+                The vanilla tool lets the player pick only the kinds of district its owner has a buffer for, so the
+                one buffer added here is what keeps park districts and city districts out of each other's groups.
+
+                For park districts it also looks up which kinds the owner's prefab can serve and drops every pick
+                without a match, so the scratch entity has to borrow the prefab of a building that serves them.
+            */
             m_ScratchEntity = EntityManager.CreateEntity();
-            EntityManager.AddBuffer<ServiceDistrict>(m_ScratchEntity);
+            GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
+            if (GroupServiceTypes.HoldsParkDistricts(type))
+            {
+                EntityManager.AddBuffer<ServiceOverlayDistrict>(m_ScratchEntity);
+                EntityManager.AddComponentData(m_ScratchEntity, new PrefabRef(FindParkServicePrefab()));
+            }
+            else
+            {
+                EntityManager.AddBuffer<ServiceDistrict>(m_ScratchEntity);
+            }
             EntityManager.SetName(m_ScratchEntity, "DistrictGroups scratch selection owner");
+        }
+
+        // Any building prefab that can serve park districts, or Entity.Null when the game has none loaded.
+        private Entity FindParkServicePrefab()
+        {
+            using NativeArray<Entity> prefabs = m_OverlayServicePrefabQuery.ToEntityArray(Allocator.Temp);
+            foreach (Entity prefab in prefabs)
+            {
+                ServiceOverlayDistrictData data = EntityManager.GetComponentData<ServiceOverlayDistrictData>(prefab);
+                if ((data.m_TypeMask & OverlayDistrictTypeMask.LeisureDistricts) != 0)
+                {
+                    return prefab;
+                }
+            }
+
+            Mod.log.Warn($"No building prefab serves park districts, so none can be selected; candidate_count:{prefabs.Length}");
+            return Entity.Null;
         }
 
         private void DestroyScratchEntity()
@@ -152,8 +190,12 @@ namespace DistrictGroups
             }
 
             ArchetypeChunk chunk = EntityManager.GetChunk(m_ScratchEntity);
-            BufferTypeHandle<ServiceDistrict> handle = GetBufferTypeHandle<ServiceDistrict>(isReadOnly: true);
-            if (!chunk.DidChange(ref handle, LastSystemVersion))
+            BufferTypeHandle<ServiceDistrict> cityHandle = GetBufferTypeHandle<ServiceDistrict>(isReadOnly: true);
+            BufferTypeHandle<ServiceOverlayDistrict> parkHandle = GetBufferTypeHandle<ServiceOverlayDistrict>(isReadOnly: true);
+            bool changed = chunk.Has(ref parkHandle)
+                ? chunk.DidChange(ref parkHandle, LastSystemVersion)
+                : chunk.DidChange(ref cityHandle, LastSystemVersion);
+            if (!changed)
             {
                 return;
             }
@@ -164,14 +206,20 @@ namespace DistrictGroups
         // Show existing member districts as already highlighted
         private void SeedScratchFromGroup(Entity group)
         {
-            DynamicBuffer<ServiceDistrict> scratch = EntityManager.GetBuffer<ServiceDistrict>(m_ScratchEntity);
+            DynamicBuffer<Entity> scratch = GetScratchDistricts(isReadOnly: false);
             scratch.Clear();
             DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group, isReadOnly: true);
             foreach (DistrictGroupMember member in members)
             {
-                scratch.Add(new ServiceDistrict(member.m_District));
+                scratch.Add(member.m_District);
             }
         }
+
+        // The districts picked so far, read through whichever buffer the scratch entity was given.
+        private DynamicBuffer<Entity> GetScratchDistricts(bool isReadOnly) =>
+            EntityManager.HasBuffer<ServiceOverlayDistrict>(m_ScratchEntity)
+                ? EntityManager.GetBuffer<ServiceOverlayDistrict>(m_ScratchEntity, isReadOnly).Reinterpret<Entity>()
+                : EntityManager.GetBuffer<ServiceDistrict>(m_ScratchEntity, isReadOnly).Reinterpret<Entity>();
 
         // Forward data events one-way into the target group.
         private void SyncScratchIntoGroup(Entity group)
@@ -181,8 +229,7 @@ namespace DistrictGroups
                 return;
             }
 
-            DynamicBuffer<ServiceDistrict> scratch = EntityManager.GetBuffer<ServiceDistrict>(m_ScratchEntity, isReadOnly: true);
-            m_GroupSystem.SetMembers(group, scratch);
+            m_GroupSystem.SetMembers(group, GetScratchDistricts(isReadOnly: true).AsNativeArray());
         }
 
         // Final catch-up sync, then push the result down to assigned buildings exactly once.

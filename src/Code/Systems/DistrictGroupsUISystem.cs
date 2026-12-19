@@ -358,7 +358,7 @@ namespace DistrictGroups
             AddBinding(new TriggerBinding<Entity, string>(kBindingGroup, "renameGroup",
                 (group, name) => m_GroupSystem.RenameGroup(group, name)));
             AddBinding(new TriggerBinding<Entity, int>(kBindingGroup, "setGroupType",
-                (group, type) => m_GroupSystem.SetGroupType(group, (GroupServiceType)type)));
+                (group, type) => OnSetGroupType(group, (GroupServiceType)type)));
             AddBinding(new TriggerBinding<Entity, Color>(kBindingGroup, "setGroupColor",
                 (group, color) => m_GroupSystem.SetGroupColor(group, color)));
             AddBinding(new TriggerBinding<Entity, Entity>(kBindingGroup, "removeMember",

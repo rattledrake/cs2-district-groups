@@ -30,8 +30,9 @@ namespace DistrictGroups
         private EntityQuery m_PolicyUnlockedQuery;
         private EntityQuery m_UpdatedDistrictPolicyQuery;
 
-        // The listable policies in display order, rebuilt only when the set or its unlock state moved.
-        private readonly List<DistrictPolicy> m_Policies = new List<DistrictPolicy>();
+        // The listable policies of each kind of district in display order, rebuilt only when the set or its unlock state moved.
+        private readonly List<DistrictPolicy> m_CityDistrictPolicies = new List<DistrictPolicy>();
+        private readonly List<DistrictPolicy> m_ParkDistrictPolicies = new List<DistrictPolicy>();
         private bool m_PoliciesDirty = true;
 
         // The PolicyData order version the list was last built from; the dirty flag covers the first build.
@@ -40,8 +41,9 @@ namespace DistrictGroups
         // Identifies the answer every policy read currently gives, changing whenever that answer could have.
         public int Version { get; private set; }
 
-        // The district policies the panel can list, in the order the game's own policy lists use.
-        public IReadOnlyList<DistrictPolicy> Policies => m_Policies;
+        // The policies that apply to the districts a group of this type holds, in the order the game's own policy lists use.
+        public IReadOnlyList<DistrictPolicy> GetPolicies(GroupServiceType type) =>
+            GroupServiceTypes.HoldsParkDistricts(type) ? m_ParkDistrictPolicies : m_CityDistrictPolicies;
 
         protected override void OnCreate()
         {
@@ -58,18 +60,23 @@ namespace DistrictGroups
                 {
                     ComponentType.ReadOnly<DistrictOptionData>(),
                     ComponentType.ReadOnly<DistrictModifierData>(),
+                    ComponentType.ReadOnly<OverlayDistrictPolicyData>(),
                 },
-                /*
-                    Policies meant for park districts carry the overlay-district marker, and the game
-                    never offers those to an ordinary district, which is all a group can hold.
-                */
-                None = new[] { ComponentType.ReadOnly<OverlayDistrictPolicyData>() },
             });
             m_PolicyUnlockedQuery = GetEntityQuery(ComponentType.ReadOnly<Unlock>());
-            m_UpdatedDistrictPolicyQuery = GetEntityQuery(
-                ComponentType.ReadOnly<District>(),
-                ComponentType.ReadOnly<Policy>(),
-                ComponentType.ReadOnly<Updated>());
+            m_UpdatedDistrictPolicyQuery = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new[]
+                {
+                    ComponentType.ReadOnly<Policy>(),
+                    ComponentType.ReadOnly<Updated>(),
+                },
+                Any = new[]
+                {
+                    ComponentType.ReadOnly<District>(),
+                    ComponentType.ReadOnly<LeisureDistrict>(),
+                },
+            });
 
             GameManager.instance.localizationManager.onActiveDictionaryChanged += OnActiveDictionaryChanged;
         }
@@ -225,20 +232,42 @@ namespace DistrictGroups
 
         private void RebuildPolicies()
         {
-            m_Policies.Clear();
+            m_CityDistrictPolicies.Clear();
+            m_ParkDistrictPolicies.Clear();
             m_SeenPolicyPrefabVersion = EntityManager.GetComponentOrderVersion<PolicyData>();
 
             using NativeArray<Entity> policies = m_PolicyPrefabQuery.ToEntityArray(Allocator.Temp);
             foreach (Entity policy in policies)
             {
-                if (TryDescribePolicy(policy, out DistrictPolicy described))
+                List<DistrictPolicy> applicable = GetListFor(policy);
+                if (applicable != null && TryDescribePolicy(policy, out DistrictPolicy described))
                 {
-                    m_Policies.Add(described);
+                    applicable.Add(described);
                 }
             }
 
-            m_Policies.Sort();
-            Mod.log.Debug($"Rebuilt district policy list; listed:{m_Policies.Count} found:{policies.Length}");
+            m_CityDistrictPolicies.Sort();
+            m_ParkDistrictPolicies.Sort();
+            Mod.log.Debug($"Rebuilt district policy list; city_count:{m_CityDistrictPolicies.Count} " +
+                $"park_count:{m_ParkDistrictPolicies.Count} found:{policies.Length}");
+        }
+
+        // The list a policy belongs in, or null when it applies to neither kind of district a group can hold.
+        private List<DistrictPolicy> GetListFor(Entity policy)
+        {
+            /*
+                The game marks every policy meant for an overlay district, and offers those to overlay districts
+                alone and all others to city districts alone. Park districts are one kind of overlay district, and
+                the marker's mask names the kinds it is for, with an empty mask meaning all of them.
+            */
+            if (!EntityManager.TryGetComponent(policy, out OverlayDistrictPolicyData overlayPolicy))
+            {
+                return m_CityDistrictPolicies;
+            }
+
+            const uint parkDistrictMask = 1u << (int)OverlayDistrictType.LeisureDistrict;
+            bool appliesToParks = overlayPolicy.m_TypeMask == 0 || (overlayPolicy.m_TypeMask & parkDistrictMask) != 0;
+            return appliesToParks ? m_ParkDistrictPolicies : null;
         }
 
         private bool TryDescribePolicy(Entity policy, out DistrictPolicy described)

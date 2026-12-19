@@ -2,6 +2,7 @@ using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
 using Game.Areas;
+using Game.Simulation;
 using Game.UI;
 using Unity.Collections;
 using Unity.Entities;
@@ -88,7 +89,8 @@ namespace DistrictGroups
             m_FocusedGroup = Entity.Null;
         }
 
-        // Safety net for saves that already contain corrupted groups: drop member entries whose district no longer exists.
+        // Safety net for saves that already contain corrupted groups: drop member entries whose district no longer exists,
+        // or is not of the kind the group's type holds.
         protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
         {
             base.OnGameLoadingComplete(purpose, mode);
@@ -100,12 +102,13 @@ namespace DistrictGroups
             using NativeArray<Entity> groups = m_GroupQuery.ToEntityArray(Allocator.Temp);
             foreach (Entity group in groups)
             {
+                GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
                 DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group);
                 int pruned = 0;
                 for (int i = members.Length - 1; i >= 0; i--)
                 {
                     Entity district = members[i].m_District;
-                    if (!EntityManager.Exists(district) || !EntityManager.HasComponent<District>(district))
+                    if (!EntityManager.Exists(district) || !CanHoldDistrict(type, district))
                     {
                         members.RemoveAt(i);
                         pruned++;
@@ -152,6 +155,11 @@ namespace DistrictGroups
             if (EntityManager.HasComponent<PostFacilityData>(prefab)) return GroupServiceType.Post;
             if (EntityManager.HasComponent<AdminBuildingData>(prefab)) return GroupServiceType.Administration;
             if (EntityManager.HasComponent<WelfareOfficeData>(prefab)) return GroupServiceType.Administration;
+            if (EntityManager.HasComponent<MaintenanceDepotData>(prefab)
+                && (EntityManager.GetComponentData<MaintenanceDepotData>(prefab).m_MaintenanceType & MaintenanceType.Park) != 0)
+            {
+                return GroupServiceType.Parks;
+            }
             if (EntityManager.HasComponent<SchoolData>(prefab))
             {
                 SchoolData school = EntityManager.GetComponentData<SchoolData>(prefab);
@@ -183,6 +191,18 @@ namespace DistrictGroups
             return EntityManager.Exists(prefab)
                 && (EntityManager.HasComponent<WelfareOfficeData>(prefab) || EntityManager.HasComponent<AdminBuildingData>(prefab));
         }
+
+        // Whether a district is of the kind that groups of this type hold.
+        public bool CanHoldDistrict(GroupServiceType type, Entity district) =>
+            GroupServiceTypes.HoldsParkDistricts(type)
+                ? EntityManager.HasComponent<LeisureDistrict>(district)
+                : EntityManager.HasComponent<District>(district);
+
+        // Whether a building can be told to serve the kind of district that groups of this type hold.
+        public bool CanServeGroupType(Entity building, GroupServiceType type) =>
+            GroupServiceTypes.HoldsParkDistricts(type)
+                ? EntityManager.HasBuffer<ServiceOverlayDistrict>(building)
+                : EntityManager.HasBuffer<ServiceDistrict>(building);
 
         // Creates a group of the given type under the next default name.
         public Entity CreateGroup(GroupServiceType type)
@@ -249,14 +269,54 @@ namespace DistrictGroups
             Mod.log.Debug($"Renamed group; group:{group} name:{name}");
         }
 
+        // Changes a group's type, letting go of any district or building the new type has no place for.
         public void SetGroupType(Entity group, GroupServiceType type)
         {
             DistrictGroupData data = EntityManager.GetComponentData<DistrictGroupData>(group);
+            bool districtKindChanged =
+                GroupServiceTypes.HoldsParkDistricts(data.m_Type) != GroupServiceTypes.HoldsParkDistricts(type);
             data.m_Type = type;
             EntityManager.SetComponentData(group, data);
+            if (districtKindChanged)
+            {
+                RemoveMismatchedContents(group, type);
+            }
             Version++;
             GroupCompositionVersion++;
             Mod.log.Debug($"Set group type; group:{group} type:{type}");
+        }
+
+        private void RemoveMismatchedContents(Entity group, GroupServiceType type)
+        {
+            /*
+                Buildings go first, while their own district lists are still intact: one that leaves the group
+                keeps serving the districts it already had, and only the ones that stay follow the emptied group.
+            */
+            int buildingCount = 0;
+            using NativeArray<Entity> buildings = GetAssignedBuildings(group, Allocator.Temp);
+            foreach (Entity building in buildings)
+            {
+                if (!CanServeGroupType(building, type))
+                {
+                    UnassignBuilding(building);
+                    buildingCount++;
+                }
+            }
+
+            int districtCount = 0;
+            DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group);
+            for (int i = members.Length - 1; i >= 0; i--)
+            {
+                if (!CanHoldDistrict(type, members[i].m_District))
+                {
+                    members.RemoveAt(i);
+                    districtCount++;
+                }
+            }
+
+            ReexpandGroup(group);
+            Mod.log.Debug($"Removed contents the new group type cannot hold; group:{group} type:{type} " +
+                $"district_count:{districtCount} building_count:{buildingCount}");
         }
 
         // Notifies the system that the composition has changed from external systems.
@@ -276,9 +336,16 @@ namespace DistrictGroups
             Mod.log.Debug($"Set group color; group:{group}");
         }
 
+        // Adds a district to the group, or returns false when it is already there or the group's type cannot hold it.
         public bool AddMember(Entity group, Entity district)
         {
             Mod.log.Debug($"Adding district to group; district:{district} group:{group}");
+            GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
+            if (!CanHoldDistrict(type, district))
+            {
+                Mod.log.Warn($"Cannot add district, group type does not hold its kind; district:{district} group:{group} type:{type}");
+                return false;
+            }
             DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group);
             foreach (DistrictGroupMember member in members)
             {
@@ -316,28 +383,33 @@ namespace DistrictGroups
             return false;
         }
 
-        // Updates the member districts of the provided group
-        public void SetMembers(Entity group, DynamicBuffer<ServiceDistrict> desiredDistricts)
+        // Updates the member districts of the provided group, leaving out any its type cannot hold.
+        public void SetMembers(Entity group, NativeArray<Entity> desiredDistricts)
         {
+            GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
             DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group);
             members.Clear();
-            foreach (ServiceDistrict entry in desiredDistricts)
+            foreach (Entity district in desiredDistricts)
             {
-                members.Add(new DistrictGroupMember(entry.m_District));
+                if (CanHoldDistrict(type, district))
+                {
+                    members.Add(new DistrictGroupMember(district));
+                }
             }
             Version++;
             GroupCompositionVersion++;
             Mod.log.Debug($"Set group members from selection; group:{group} count:{members.Length}");
         }
 
-        // while assigned, the group owns the building's entire ServiceDistrict buffer content.
+        // while assigned, the group owns the content of every operating district buffer the building has.
         public bool AssignBuilding(Entity building, Entity group)
         {
             bool debugLogging = Mod.log.isDebugEnabled;
             System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
-            if (!EntityManager.HasBuffer<ServiceDistrict>(building))
+            GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
+            if (!CanServeGroupType(building, type))
             {
-                Mod.log.Error($"Cannot assign group, building has no ServiceDistrict buffer; building:{building}");
+                Mod.log.Error($"Cannot assign group, building cannot serve its kind of district; building:{building} group:{group} type:{type}");
                 return false;
             }
             if (EntityManager.HasComponent<DistrictGroupAssignment>(building))
@@ -417,11 +489,40 @@ namespace DistrictGroups
 
         private void ExpandToBuilding(Entity building, NativeArray<Entity> validDistricts)
         {
-            DynamicBuffer<ServiceDistrict> serviceDistricts = EntityManager.GetBuffer<ServiceDistrict>(building);
-            serviceDistricts.Clear();
+            /*
+                The game keeps city districts and park districts in separate buffers, and a park maintenance
+                depot carries both and serves everything listed in either. Both are emptied before one is
+                filled, or the depot would go on serving districts the group knows nothing about.
+            */
+            bool servesCityDistricts = EntityManager.HasBuffer<ServiceDistrict>(building);
+            bool servesParkDistricts = EntityManager.HasBuffer<ServiceOverlayDistrict>(building);
+            DynamicBuffer<ServiceDistrict> cityDistricts = servesCityDistricts
+                ? EntityManager.GetBuffer<ServiceDistrict>(building)
+                : default;
+            DynamicBuffer<ServiceOverlayDistrict> parkDistricts = servesParkDistricts
+                ? EntityManager.GetBuffer<ServiceOverlayDistrict>(building)
+                : default;
+
+            if (servesCityDistricts)
+            {
+                cityDistricts.Clear();
+            }
+            if (servesParkDistricts)
+            {
+                parkDistricts.Clear();
+            }
+
             foreach (Entity district in validDistricts)
             {
-                serviceDistricts.Add(new ServiceDistrict(district));
+                bool isParkDistrict = EntityManager.HasComponent<LeisureDistrict>(district);
+                if (isParkDistrict && servesParkDistricts)
+                {
+                    parkDistricts.Add(new ServiceOverlayDistrict(district));
+                }
+                else if (!isParkDistrict && servesCityDistricts)
+                {
+                    cityDistricts.Add(new ServiceDistrict(district));
+                }
             }
         }
 
@@ -432,13 +533,14 @@ namespace DistrictGroups
         // Filtered once per group instead of once per assigned building.
         public NativeArray<Entity> GetValidMemberDistricts(Entity group, Allocator allocator)
         {
+            GroupServiceType type = EntityManager.GetComponentData<DistrictGroupData>(group).m_Type;
             DynamicBuffer<DistrictGroupMember> members = EntityManager.GetBuffer<DistrictGroupMember>(group, isReadOnly: true);
             using NativeList<Entity> valid = new NativeList<Entity>(members.Length, Allocator.Temp);
             foreach (DistrictGroupMember member in members)
             {
                 Entity district = member.m_District;
                 if (!EntityManager.Exists(district)
-                    || !EntityManager.HasComponent<District>(district)
+                    || !CanHoldDistrict(type, district)
                     || EntityManager.HasComponent<Game.Common.Deleted>(district))
                 {
                     continue;

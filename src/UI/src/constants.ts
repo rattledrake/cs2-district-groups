@@ -1,5 +1,5 @@
 import { gameIconSrc, modIconSrc } from "./components/icons"
-import { VanillaLocale, useTranslation, useVanillaLabels } from "./utils/locale"
+import { VanillaLabel, VanillaLocale, useTranslation, useVanillaLabels } from "./utils/locale"
 
 export const kAssetPath = 'coui://districtgroups/'
 
@@ -15,6 +15,9 @@ export const kUITopOffset = 60;
 // GroupServiceType.Generic (Civic) - the type filter's default selection, and the fallback entry of
 // every per-type table under groupStats.
 export const kGenericType = 0
+
+// GroupServiceType.Parks - the only type whose groups hold park districts, and the only one that holds no city districts.
+export const kParksType = 11
 
 // Any figure there is nothing to report for, which reads as kNoValueText.
 export const kNoValue = -1
@@ -47,6 +50,7 @@ export const kTypeIcons: string[] = [
     gameIconSrc("Education"),
     gameIconSrc("Education"),
     gameIconSrc("PostService"),
+    gameIconSrc("ParksAndRecreation"),
     gameIconSrc("Administration"),
 ]
 
@@ -70,7 +74,12 @@ export const useTypeLabels = (): string[] => {
         VanillaLocale.collegeType,
         VanillaLocale.universityType,
         VanillaLocale.postType,
+        VanillaLocale.parksType,
     ])
 
     return [t("typeGeneric"), ...serviceTypes]
 }
+
+// What the game calls the kind of district that groups of this type hold.
+export const districtsLabel = (type: number): VanillaLabel =>
+    type === kParksType ? VanillaLocale.parkDistricts : VanillaLocale.districts

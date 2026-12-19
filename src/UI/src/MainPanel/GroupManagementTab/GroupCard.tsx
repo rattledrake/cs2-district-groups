@@ -10,6 +10,7 @@ import { gameIconSrc, glyphIconSrc, modIconSrc } from "../../components/icons"
 import { MetadataItem } from "../../components/MetadataItem"
 import { SelectDistrictsButton } from "../../components/SelectDistrictsButton"
 import { VC, VF, VT } from "../../components/vanilla"
+import { districtsLabel } from "../../constants"
 import { cardStats, groupCapacity } from "../../groupStats/cards"
 import { colorToCss, markdownRenderer } from "../../shared"
 import { deleteGroup, removeMember, toggleDistrictSelection } from "../../triggers"
@@ -150,7 +151,7 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                             <MetadataItem
                                 icon={gameIconSrc("AreasCategory")}
                                 value={<LocalizedNumber value={group.members.length} unit={Unit.Integer} />}
-                                tooltip={<GameText label={VanillaLocale.districts} />}
+                                tooltip={<GameText label={districtsLabel(group.type)} />}
                             />
                             <MetadataItem
                                 icon={modIconSrc("building")}

@@ -13,7 +13,7 @@ import { GroupTypeSelector } from "../components/GroupTypeSelector"
 import { glyphIconSrc } from "../components/icons"
 import { SelectDistrictsButton } from "../components/SelectDistrictsButton"
 import { VC, VF, VT } from "../components/vanilla"
-import { kGenericType, kGroupInfoPanelMaxWidth, kPanelWidth, kTypeIcons, useTypeLabels } from "../constants"
+import { kGenericType, kGroupInfoPanelMaxWidth, kPanelWidth, kParksType, kTypeIcons, useTypeLabels } from "../constants"
 import { markdownRenderer } from "../shared"
 import {
     clearFocusedGroup,
@@ -97,6 +97,7 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
                 t("typePickerTooltipLine1"),
                 t("typePickerTooltipLine2"),
                 t("typePickerTooltipLine3"),
+                t("typePickerTooltipLine4", { type: typeLabels[kParksType] }),
             ]}
         />
     )

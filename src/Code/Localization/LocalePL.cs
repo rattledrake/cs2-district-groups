@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "Zmienia **typ** grupy." },
                 { LocalizationKey.TypePickerTooltipLine2, "Grupy typu **obywatelski** można przypisać do każdego budynku usługowego." },
                 { LocalizationKey.TypePickerTooltipLine3, "Wszystkie inne typy są dostępne tylko dla odpowiadających im budynków usługowych." },
+                { LocalizationKey.TypePickerTooltipLine4, "Tylko grupy typu **{TYPE}** mogą zawierać **dzielnice parkowe** i nie mogą zawierać żadnych innych dzielnic. Zmiana na ten typ lub z tego typu usuwa z grupy wszystkie dzielnice." },
                 { LocalizationKey.DeleteGroupConfirmMessage, "„{NAME}” jest przypisana do {COUNT} budynków usługowych.\nPrzypisane budynki usługowe zaczną ponownie obsługiwać całe miasto." },
                 { LocalizationKey.DeleteGroupDialogTitle, "Usunąć grupę dzielnic?" },
                 { LocalizationKey.RemoveMemberTooltip, "Usuwa dzielnicę z grupy." },

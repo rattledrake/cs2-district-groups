@@ -187,6 +187,8 @@ const kCardStats: CardStat[][] = [
             label: <GameText label={VanillaLocale.storedMail} />,
         }),
     ],
+    // Every resident figure is counted by city district, so a park district has none to read out
+    [],
 ]
 
 // What a group of this type reads out on its card beyond its district and building counts.

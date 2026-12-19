@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "Ändert den **Typ** der Gruppe." },
                 { LocalizationKey.TypePickerTooltipLine2, "Gruppen des Typs **Bürger** können jedem Dienstleistungsgebäude zugewiesen werden." },
                 { LocalizationKey.TypePickerTooltipLine3, "Alle anderen Typen stehen nur passenden Dienstleistungsgebäuden zur Verfügung." },
+                { LocalizationKey.TypePickerTooltipLine4, "Nur Gruppen des Typs **{TYPE}** können **Parkbezirke** enthalten, und sie können keine anderen Bezirke enthalten. Beim Wechsel zu oder von diesem Typ werden alle Bezirke aus der Gruppe entfernt." },
                 { LocalizationKey.DeleteGroupConfirmMessage, "\"{NAME}\" ist {COUNT} Dienstleistungsgebäude(n) zugewiesen.\nZugewiesene Dienstleistungsgebäude werden wieder die gesamte Stadt versorgen." },
                 { LocalizationKey.DeleteGroupDialogTitle, "Bezirksgruppe löschen?" },
                 { LocalizationKey.RemoveMemberTooltip, "Entfernt den Bezirk aus der Gruppe." },

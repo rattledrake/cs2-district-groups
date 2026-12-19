@@ -24,6 +24,8 @@ const kPlaces: (Places | null)[] = [
     kStudents,
     kStudents,
     { label: VanillaLocale.mail, unit: Unit.Integer },
+    // A park maintenance depot sends vehicles out rather than taking anybody in
+    null,
 ]
 
 // What a building of this service type calls its own places, or null for a type with none to name.

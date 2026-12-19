@@ -5,7 +5,7 @@ import { DataColumn } from "../components/DataTable"
 import { GameText } from "../components/GameText"
 import { Occupancy, PlacesTooltip, hasCapacity, occupancyShare } from "../components/OccupancyStats"
 import { StatValue, ThresholdValue } from "../components/StatValue"
-import { kGenericType, kNoValue, kTypeIcons } from "../constants"
+import { districtsLabel, kGenericType, kNoValue, kParksType, kTypeIcons } from "../constants"
 import { AssignedBuilding, DistrictMember } from "../types"
 import { VanillaLabel, VanillaLocale, happinessThreshold, wealthThreshold } from "../utils/locale"
 
@@ -23,6 +23,11 @@ const districtColumn: DataColumn<DistrictMember> = {
     compare: (a, b) => a.name.localeCompare(b.name),
     render: (member) => member.name,
     renderTotal: () => <GameText label={VanillaLocale.total} />,
+}
+
+const parkDistrictColumn: DataColumn<DistrictMember> = {
+    ...districtColumn,
+    label: <GameText label={districtsLabel(kParksType)} />,
 }
 
 const populationColumn: DataColumn<DistrictMember> = {
@@ -158,6 +163,8 @@ const kOverviewColumns: DataColumn<DistrictMember>[][] = [
     kEducationOverview,
     kEducationOverview,
     [districtColumn, populationColumn, mailGenerationColumn],
+    // Every resident figure is counted by city district, so a park district has only its name to list
+    [parkDistrictColumn],
 ]
 
 // What a group of this type lists about each of its member districts.
@@ -287,6 +294,7 @@ const kBuildingColumns: DataColumn<AssignedBuilding>[][] = [
     kSchoolBuildings,
     kSchoolBuildings,
     [capacityColumn(VanillaLocale.mailStorage), efficiencyColumn],
+    [efficiencyColumn],
 ]
 
 // What a group of this type lists about each of its assigned buildings.

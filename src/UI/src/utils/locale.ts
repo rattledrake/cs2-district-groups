@@ -29,6 +29,7 @@ export const kLocale = {
     typePickerTooltipLine1: id("TypePickerTooltipLine1"),
     typePickerTooltipLine2: id("TypePickerTooltipLine2"),
     typePickerTooltipLine3: id("TypePickerTooltipLine3"),
+    typePickerTooltipLine4: id("TypePickerTooltipLine4"),
     deleteGroupConfirmMessage: id("DeleteGroupConfirmMessage"),
     deleteGroupDialogTitle: id("DeleteGroupDialogTitle"),
     removeMemberTooltip: id("RemoveMemberTooltip"),
@@ -99,6 +100,8 @@ const kFallback: Record<keyof typeof kLocale, string> = {
     typePickerTooltipLine1: "Change the **type** of the group.",
     typePickerTooltipLine2: "**Civic** groups can be assigned to any service building.",
     typePickerTooltipLine3: "All other types are only available to matching service buildings.",
+    typePickerTooltipLine4:
+        "Only **{TYPE}** groups can contain **Park Districts**, and they cannot contain any other district. Switching to or from this type removes all districts from the group.",
     deleteGroupConfirmMessage:
         '"{NAME}" is assigned to {COUNT} service building(s).\nAssigned service building(s) will serve the whole city again.',
     deleteGroupDialogTitle: "Delete District Group?",
@@ -168,6 +171,7 @@ export const VanillaLocale = {
         fallback: "Operating Districts",
     },
     districts: { id: "Glossary.SECTION_TITLE[Districts]", fallback: "Districts" },
+    parkDistricts: { id: "Glossary.SECTION_TITLE[ParkDistricts]", fallback: "Park Districts" },
     populationColumn: { id: "Glossary.SECTION_TITLE[Population]", fallback: "Population" },
     happinessColumn: { id: "Glossary.SECTION_TITLE[Happiness]", fallback: "Happiness" },
     wealthColumn: { id: "StatisticsPanel.STAT_TITLE[Wealth]", fallback: "Wealth" },
@@ -200,6 +204,7 @@ export const VanillaLocale = {
         fallback: "University",
     },
     postType: { id: "SubServices.NAME[CommunicationsPost]", fallback: "Post" },
+    parksType: { id: "SubServices.NAME[Parks & Recreation]", fallback: "Parks & Recreation" },
     fireHazard: { id: "Infoviews.INFOMODE[FireHazard]", fallback: "Fire Hazard" },
     averageFireHazard: {
         id: "FireAndRescueInfoPanel.AVERAGE_FIRE_HAZARD",

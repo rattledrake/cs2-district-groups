@@ -99,6 +99,7 @@ namespace DistrictGroups
                 { LocalizationKey.TypePickerTooltipLine1, "Cambia il **tipo** del gruppo." },
                 { LocalizationKey.TypePickerTooltipLine2, "I gruppi **civici** possono essere assegnati a qualsiasi edificio di servizio." },
                 { LocalizationKey.TypePickerTooltipLine3, "Tutti gli altri tipi sono disponibili solo per gli edifici di servizio corrispondenti." },
+                { LocalizationKey.TypePickerTooltipLine4, "Solo i gruppi di tipo **{TYPE}** possono contenere **distretti dei parchi**, e non possono contenere altri quartieri. Passando a questo tipo o abbandonandolo, tutti i quartieri vengono rimossi dal gruppo." },
                 { LocalizationKey.DeleteGroupConfirmMessage, "\"{NAME}\" è assegnato a {COUNT} edificio/i di servizio.\nGli edifici di servizio assegnati torneranno a servire l'intera città." },
                 { LocalizationKey.DeleteGroupDialogTitle, "Eliminare il Gruppo di Quartieri?" },
                 { LocalizationKey.RemoveMemberTooltip, "Rimuovi il quartiere dal gruppo." },

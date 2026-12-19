@@ -19,6 +19,23 @@ namespace DistrictGroups
             }
         }
 
+        // A selection in progress only offers the kind of district the group's old type held, so it starts over on the new one.
+        private void OnSetGroupType(Entity group, GroupServiceType type)
+        {
+            bool wasSelecting = m_SelectionSystem.SelectingGroup == group;
+            if (wasSelecting)
+            {
+                m_SelectionSystem.ToggleSelection(group);
+            }
+
+            m_GroupSystem.SetGroupType(group, type);
+
+            if (wasSelecting)
+            {
+                m_SelectionSystem.ToggleSelection(group);
+            }
+        }
+
         // "setOverlay" fires exactly at our panel's open/close, so it also signals to close something competing for the screen
         private void OnPanelOpenChanged(bool open)
         {

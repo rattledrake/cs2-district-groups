@@ -34,6 +34,7 @@ namespace DistrictGroups
             { GroupServiceType.EducationCollege, "School" },
             { GroupServiceType.EducationUniversity, "School" },
             { GroupServiceType.Post, "Post Facility" },
+            { GroupServiceType.Parks, "Park Maintenance Depot" },
             { GroupServiceType.Administration, "Admin Building" },
         };
 
@@ -104,6 +105,7 @@ namespace DistrictGroups
                 { GroupServiceType.EducationCollege, schoolQuery },
                 { GroupServiceType.EducationUniversity, schoolQuery },
                 { GroupServiceType.Post, BuildQuery(ComponentType.ReadOnly<Game.Buildings.PostFacility>()) },
+                { GroupServiceType.Parks, BuildQuery(ComponentType.ReadOnly<Game.Buildings.ParkMaintenance>()) },
             };
         }
 
@@ -339,8 +341,8 @@ namespace DistrictGroups
             using NativeList<Entity> filtered = new NativeList<Entity>(candidates.Length, Allocator.Temp);
             foreach (Entity building in candidates)
             {
-                // A building with no ServiceDistrict buffer can never be assigned a group, so it is never a target.
-                if (!EntityManager.HasBuffer<ServiceDistrict>(building))
+                // A building that can't serve this type's districts can never be assigned to its groups, so it is never a target.
+                if (!m_GroupSystem.CanServeGroupType(building, type))
                 {
                     continue;
                 }

@@ -38,13 +38,18 @@ namespace DistrictGroups
         EducationCollege = 8,
         EducationUniversity = 9,
         Post = 10,
+        // The only type whose groups hold park districts, and the only one that holds no city districts.
+        Parks = 11,
         // Detected per-building only (city halls, banks); never a group's own type, so it never appears in the group type picker.
-        Administration = 11,
+        Administration = 12,
     }
 
     // Shared facts about a group's service type.
     public static class GroupServiceTypes
     {
+        // Whether groups of this type hold park districts, where every other type holds city districts.
+        public static bool HoldsParkDistricts(GroupServiceType type) => type == GroupServiceType.Parks;
+
         // The school level an education type teaches, or null for every other type.
         public static SchoolLevel? GetSchoolLevel(GroupServiceType type)
         {
@@ -328,10 +333,9 @@ namespace DistrictGroups
             reader.Read(out byte version);
             reader.Read(out byte type);
             /*
-                Versions before 4 stored GroupServiceType.Parks at byte 11 and GroupServiceType.Welfare
-                at byte 12 (byte 11 from version 3 on, once Parks was removed); both types were dropped
-                and folded into Generic, so a save from an older version needs either raw byte remapped
-                to keep reading the type it already had.
+                Versions before 4 gave bytes 11 and 12 to types whose groups held city districts. Those types
+                were folded into Generic, so either byte from an older save reads as Generic rather than as
+                the type that byte names now, which could not keep the districts the group already has.
             */
             if (version < 4 && (type == 11 || type == 12))
             {
