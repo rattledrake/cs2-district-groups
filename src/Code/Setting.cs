@@ -12,34 +12,35 @@ using UnityEngine.Device;
 namespace DistrictGroups
 {
     [FileLocation(nameof(DistrictGroups))]
-    [SettingsUITabOrder(kTabGeneral, kTabOverlay, kTabDeveloper)]
-    [SettingsUIGroupOrder(
-        kSectionDefault,
-        kSectionOverlayScene, kSectionOverlayBorder, kSectionOverlayFill,
-        kSectionDebug, kSectionVersion
-    )]
+    [SettingsUITabOrder(kTabGeneral, kTabDeveloper)]
+    [SettingsUIGroupOrder(kSectionDefault, kSectionDebug, kSectionVersion)]
     [SettingsUIShowGroupName(kSectionDebug)]
     public class Setting : ModSetting
     {
+        // Whether group names draw over or under the game's own district names where the two overlap.
+        public enum GroupLabelOrder
+        {
+            AboveDistrictNames = 0,
+            BelowDistrictNames = 1,
+        }
+
         public const string kTabGeneral = "General";
-        public const string kTabOverlay = "Overlay";
         public const string kTabDeveloper = "Developer";
 
         public const string kSectionDefault = "Default";
-        public const string kSectionOverlayScene = "OverlayScene";
-        public const string kSectionOverlayBorder = "OverlayBorder";
-        public const string kSectionOverlayFill = "OverlayFill";
         public const string kSectionDebug = "Debug";
         public const string kSectionVersion = "Version";
 
         private const string kIssueUrl = "https://github.com/Mordil/cs2-district-groups/issues/new";
 
         public const int kDefaultOverlayBorderWidth = 15;
+        public const int kMinOverlayBorderWidth = 5;
+        public const int kMaxOverlayBorderWidth = 50;
         public const int kDefaultOverlayBorderTransparency = 0;
         public const int kDefaultOverlayDesaturationPercent = 80;
         public const int kDefaultOverlayFillSaturationPercent = 60;
-        public const bool kDefaultOverlayFillUseTransparency = true;
         public const bool kDefaultOverlayEnableGroupLabels = true;
+        public const GroupLabelOrder kDefaultOverlayGroupLabelOrder = GroupLabelOrder.AboveDistrictNames;
         public const bool kDefaultAlwaysUnlockMod = false;
         public const int kDefaultRefreshRateSeconds = 10;
         public const bool kDefaultAllowPoliciesForAllGroupTypes = false;
@@ -65,40 +66,41 @@ namespace DistrictGroups
             OverlayBorderTransparency = kDefaultOverlayBorderTransparency;
             OverlayDesaturationPercent = kDefaultOverlayDesaturationPercent;
             OverlayFillSaturationPercent = kDefaultOverlayFillSaturationPercent;
-            OverlayFillUseTransparency = kDefaultOverlayFillUseTransparency;
             OverlayEnableGroupLabels = kDefaultOverlayEnableGroupLabels;
+            OverlayGroupLabelOrder = kDefaultOverlayGroupLabelOrder;
             AlwaysUnlockMod = kDefaultAlwaysUnlockMod;
             RefreshRateSeconds = kDefaultRefreshRateSeconds;
             AllowPoliciesForAllGroupTypes = kDefaultAllowPoliciesForAllGroupTypes;
             EnableDebugLogging = kDefaultEnableDebugLogging;
         }
 
+        /*
+            The overlay's look is tuned from the mod's own panel, where the overlay is on screen to preview
+            each change, so these are kept out of the options menu while still saving like any other setting.
+        */
+
         // Whether each group's name is drawn as text above its overlay.
-        [SettingsUISection(kTabOverlay, kSectionDefault)]
+        [SettingsUIHidden]
         public bool OverlayEnableGroupLabels { get; set; }
 
-        // How much the rest of the scene is desaturated while the group overlay is visible
-        [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
-        [SettingsUISection(kTabOverlay, kSectionOverlayScene)]
+        // Whether group names draw over or under district names.
+        [SettingsUIHidden]
+        public GroupLabelOrder OverlayGroupLabelOrder { get; set; }
+
+        // How much the rest of the scene is desaturated while the group overlay is visible, from 0 to 100.
+        [SettingsUIHidden]
         public int OverlayDesaturationPercent { get; set; }
 
         // Transparency of the group boundary overlay lines drawn by the overlay system; 0 is fully opaque, 100 fully transparent.
-        [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
-        [SettingsUISection(kTabOverlay, kSectionOverlayBorder)]
+        [SettingsUIHidden]
         public int OverlayBorderTransparency { get; set; }
 
         // Width (in world units) of the group boundary overlay lines drawn by the overlay system.
-        [SettingsUISlider(min = 5, max = 50, step = 1, unit = Unit.kInteger)]
-        [SettingsUISection(kTabOverlay, kSectionOverlayBorder)]
+        [SettingsUIHidden]
         public int OverlayBorderWidth { get; set; }
 
-        // Whether the group fill mesh/texture renders with transparency (blended over the scene) or as a solid, fully opaque color.
-        [SettingsUISection(kTabOverlay, kSectionOverlayFill)]
-        public bool OverlayFillUseTransparency { get; set; }
-
-        // How saturated the group fill color is. The slider spans the full 0-100% range, but the value actually between 35-100%, scaled.
-        [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
-        [SettingsUISection(kTabOverlay, kSectionOverlayFill)]
+        // How saturated the group fill color is. The setting spans the full 0-100% range, but the value actually between 35-100%, scaled.
+        [SettingsUIHidden]
         public int OverlayFillSaturationPercent { get; set; }
 
         // Shows the mod icon in every city; when off, it waits for the city to unlock districts.

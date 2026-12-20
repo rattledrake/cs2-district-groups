@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "行政區群組" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "主要" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "覆蓋圖" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "開發者" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "預設" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "疑難排解" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "邊框寬度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "覆蓋圖上繪製的行政區邊界線的寬度。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "邊框透明度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "覆蓋圖上繪製的行政區邊界線的透明度。\n\n0% 為完全不透明，100% 為完全透明。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "場景去飽和度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "顯示群組覆蓋圖時，場景其他部分的去飽和程度。\n\n0% 表示場景不受影響，100% 表示變為灰階。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "填色飽和度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "群組覆蓋圖填色區域的飽和程度。\n\n100% 為群組的完整顏色，數值越低則越趨近灰色。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "使用填色透明化" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "為群組覆蓋圖的填色區域啟用透明化。\n\n停用時，覆蓋圖會顯示完全不透明的純色，遮蔽所有其他視覺內容。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "顯示群組名稱" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "啟用後，群組名稱將與覆蓋圖一同顯示在地圖上。\n\n這可能會影響效能。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "啟用偵錯記錄" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "將詳細的偵錯層級項目寫入模組的記錄檔。\n\n這可能會影響效能。" },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "顯示所有行政區" },
                 { LocalizationKey.ShowGroupOverlayLabel, "顯示群組覆蓋圖" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "顯示服務建築" },
+
+                { LocalizationKey.GroupLabelsLabel, "顯示群組名稱" },
+                { LocalizationKey.GroupLabelsTooltip, "啟用後，群組名稱將與覆蓋圖一同顯示在地圖上。" },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "行政區名稱之上" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "行政區名稱之下" },
+                { LocalizationKey.FillSaturationLabel, "填色飽和度" },
+                { LocalizationKey.FillSaturationTooltip, "群組覆蓋圖填色區域的飽和程度。\n\n100% 為群組的完整顏色，數值越低則越接近灰階。" },
+                { LocalizationKey.BorderWidthLabel, "邊框寬度" },
+                { LocalizationKey.BorderWidthTooltip, "覆蓋圖上繪製的行政區邊界線的寬度。" },
+                { LocalizationKey.BorderTransparencyLabel, "邊框透明度" },
+                { LocalizationKey.BorderTransparencyTooltip, "覆蓋圖上繪製的行政區邊界線的透明度。\n\n0% 為完全不透明，100% 為完全透明。" },
+                { LocalizationKey.SceneDesaturationLabel, "場景去飽和度" },
+                { LocalizationKey.SceneDesaturationTooltip, "顯示群組覆蓋圖時，場景其他部分的去飽和程度。\n\n0% 表示場景不受影響，100% 表示變為灰階。" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "永久刪除此群組。" },
                 { LocalizationKey.DeleteGroupTooltipLine2, "已指派的建築將失去其**操作區**。" },

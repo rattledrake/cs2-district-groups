@@ -193,6 +193,14 @@ namespace DistrictGroups
             SetupOverlayBindings();
             SetupGroupManagementPanelBindings();
             SetupPolicyBindings();
+            SetupSettingsBindings();
+        }
+
+        protected override void OnDestroy()
+        {
+            SaveSettingsIfDue(force: true);
+
+            base.OnDestroy();
         }
 
         protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
@@ -278,6 +286,8 @@ namespace DistrictGroups
             {
                 m_GroupPoliciesBinding.Update();
             }
+
+            SaveSettingsIfDue();
         }
 
         // The type of the group on screen, or Generic when there is none.

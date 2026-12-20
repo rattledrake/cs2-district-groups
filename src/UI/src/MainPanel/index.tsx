@@ -7,6 +7,7 @@ import { Entity, entityEquals } from "cs2/utils"
 
 import { areasVisible$, selectingGroup$, showOverlay$, showServiceBuildings$ } from "../bindings"
 import { Checkbox } from "../components/Checkbox"
+import { GameText } from "../components/GameText"
 import { GroupTypeSelector } from "../components/GroupTypeSelector"
 import { glyphIconSrc, modIconSrc } from "../components/icons"
 import { VC, VF, VT } from "../components/vanilla"
@@ -21,20 +22,22 @@ import {
     setShowServiceBuildings,
     toggleDistrictSelection,
 } from "../triggers"
-import { useTranslation } from "../utils/locale"
+import { VanillaLocale, useTranslation } from "../utils/locale"
 import { logger } from "../utils/log"
 import { useEnterExitPhase } from "../utils/useEnterExitPhase"
 
 import { BuildingAssignmentsTab } from "./BuildingAssignmentsTab"
 import { GroupManagementTab } from "./GroupManagementTab"
 import css from "./index.module.scss"
+import { SettingsTab } from "./SettingsTab"
 
 enum PanelTab {
     Groups = 0,
     Assignments = 1,
+    Settings = 2,
 }
 
-const kTabOrder = [PanelTab.Groups, PanelTab.Assignments]
+const kTabOrder = [PanelTab.Groups, PanelTab.Assignments, PanelTab.Settings]
 
 const kFadeDurationMs = 120
 
@@ -219,42 +222,57 @@ export const MainPanel = ({ onClose, onViewGroupDetails }: MainPanelProps) => {
                                 />
                             </VC.Tab>
                         </Tooltip>
+
+                        <Tooltip tooltip={<GameText label={VanillaLocale.visibility} />}>
+                            <VC.Tab
+                                id={PanelTab.Settings}
+                                selectedId={activeTab}
+                                onSelect={onTabSelect}
+                            >
+                                <VC.TintedIcon
+                                    src={glyphIconSrc("EyeOpen")}
+                                    className={css.tabIcon}
+                                />
+                            </VC.Tab>
+                        </Tooltip>
                     </VC.TabBar>
                 </div>
 
                 <div className={css.panelContent}>
-                    <div className={css.actionSection}>
-                        <GroupTypeSelector
-                            value={filterType}
-                            onChange={onFilterChange}
-                            labels={typeLabels}
-                            iconSrc={modIconSrc("FunnelFilter")}
-                            optionIcons={kTypeIcons}
-                            tooltip={filterTooltip}
-                        />
-
-                        {activeTab === PanelTab.Groups && (
-                            <Tooltip tooltip={t("newGroupButtonTooltip")}>
-                                <Button
-                                    variant="primary"
-                                    className={css.newGroupButton}
-                                    onSelect={onCreateGroup}
-                                >
-                                    {t("newGroupButton")}
-                                </Button>
-                            </Tooltip>
-                        )}
-
-                        {activeTab === PanelTab.Assignments && (
-                            <Checkbox
-                                checked={hideAssigned}
-                                onChange={onHideAssignedChange}
-                                label={t("hideAssignedBuildingsLabel")}
-                                tooltip={hideAssignedTooltip}
-                                className={css.hideAssignedToggle}
+                    {activeTab !== PanelTab.Settings && (
+                        <div className={css.actionSection}>
+                            <GroupTypeSelector
+                                value={filterType}
+                                onChange={onFilterChange}
+                                labels={typeLabels}
+                                iconSrc={modIconSrc("FunnelFilter")}
+                                optionIcons={kTypeIcons}
+                                tooltip={filterTooltip}
                             />
-                        )}
-                    </div>
+
+                            {activeTab === PanelTab.Groups && (
+                                <Tooltip tooltip={t("newGroupButtonTooltip")}>
+                                    <Button
+                                        variant="primary"
+                                        className={css.newGroupButton}
+                                        onSelect={onCreateGroup}
+                                    >
+                                        {t("newGroupButton")}
+                                    </Button>
+                                </Tooltip>
+                            )}
+
+                            {activeTab === PanelTab.Assignments && (
+                                <Checkbox
+                                    checked={hideAssigned}
+                                    onChange={onHideAssignedChange}
+                                    label={t("hideAssignedBuildingsLabel")}
+                                    tooltip={hideAssignedTooltip}
+                                    className={css.hideAssignedToggle}
+                                />
+                            )}
+                        </div>
+                    )}
 
                     <VC.TabNav
                         tabs={kTabOrder}
@@ -265,14 +283,22 @@ export const MainPanel = ({ onClose, onViewGroupDetails }: MainPanelProps) => {
                             direction={NavigationDirection.Vertical}
                             allowLooping={true}
                         >
-                            {activeTab === PanelTab.Groups ? (
+                            {activeTab === PanelTab.Groups && (
                                 <GroupManagementTab
                                     filterType={filterType}
                                     className={css.list}
                                     onViewGroupDetails={onViewGroupDetails}
                                 />
-                            ) : (
+                            )}
+
+                            {activeTab === PanelTab.Assignments && (
                                 <BuildingAssignmentsTab
+                                    className={css.list}
+                                />
+                            )}
+
+                            {activeTab === PanelTab.Settings && (
+                                <SettingsTab
                                     className={css.list}
                                 />
                             )}

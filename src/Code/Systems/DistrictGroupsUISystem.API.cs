@@ -60,6 +60,9 @@ namespace DistrictGroups
             }
             else
             {
+                // Nothing on screen is left to preview, so there is no reason to wait out the settle delay.
+                SaveSettingsIfDue(force: true);
+
                 // Selecting something else is one of the things that dismisses our panel, so by the
                 // time we get here the player may already have a newer selection - theirs wins.
                 if (m_SavedSelection != Entity.Null

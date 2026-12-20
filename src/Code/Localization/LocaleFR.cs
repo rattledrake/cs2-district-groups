@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "Groupes de quartiers" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Général" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Superposition" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Développeur" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Par défaut" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Dépannage" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Épaisseur de la bordure" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Épaisseur des lignes de délimitation des quartiers tracées sur la superposition." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Transparence de la bordure" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Transparence des lignes de délimitation des quartiers tracées sur la superposition.\n\n0 % est entièrement opaque, 100 % est entièrement transparent." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Désaturation de la scène" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "À quel point le reste de la scène est désaturé lorsque la superposition des groupes est visible.\n\n0 % laisse la scène inchangée, 100 % correspond à un rendu en niveaux de gris." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Saturation du remplissage" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "À quel point les zones de remplissage de la superposition du groupe sont saturées.\n\n100 % correspond à la couleur pleine du groupe ; les valeurs plus faibles s'estompent vers le gris." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Utiliser la transparence du remplissage" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Active la transparence pour les zones de remplissage de la superposition du groupe.\n\nLorsqu'elle est désactivée, la superposition affiche une couleur pleine et entièrement opaque qui masque tous les autres éléments visuels." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Afficher les étiquettes des groupes" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Lorsque cette option est activée, les noms des groupes s'affichent avec la superposition sur la carte.\n\nCela peut affecter les performances." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Activer la journalisation de débogage" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Écrit des entrées détaillées de niveau débogage dans le fichier journal du mod.\n\nCela peut affecter les performances." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Afficher tous les quartiers" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Afficher la superposition des groupes" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Afficher les bâtiments de service" },
+
+                { LocalizationKey.GroupLabelsLabel, "Afficher les étiquettes des groupes" },
+                { LocalizationKey.GroupLabelsTooltip, "Lorsque cette option est activée, les noms des groupes s'affichent avec la superposition sur la carte." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Au-dessus des noms de quartier" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Sous les noms de quartier" },
+                { LocalizationKey.FillSaturationLabel, "Saturation du remplissage" },
+                { LocalizationKey.FillSaturationTooltip, "À quel point les zones de remplissage de la superposition du groupe sont saturées.\n\n100 % correspond à la couleur pleine du groupe, tandis que les valeurs plus faibles se rapprochent davantage des niveaux de gris." },
+                { LocalizationKey.BorderWidthLabel, "Épaisseur de la bordure" },
+                { LocalizationKey.BorderWidthTooltip, "Épaisseur des lignes de délimitation des quartiers tracées sur la superposition." },
+                { LocalizationKey.BorderTransparencyLabel, "Transparence de la bordure" },
+                { LocalizationKey.BorderTransparencyTooltip, "Transparence des lignes de délimitation des quartiers tracées sur la superposition.\n\n0 % est entièrement opaque, 100 % est entièrement transparent." },
+                { LocalizationKey.SceneDesaturationLabel, "Désaturation de la scène" },
+                { LocalizationKey.SceneDesaturationTooltip, "À quel point le reste de la scène est désaturé lorsque la superposition des groupes est visible.\n\n0 % laisse la scène inchangée, 100 % correspond à un rendu en niveaux de gris." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Supprime définitivement le groupe." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Les bâtiments assignés perdront leurs **quartiers d'exploitation**." },

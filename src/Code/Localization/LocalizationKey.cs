@@ -26,6 +26,19 @@
         public const string ShowGroupOverlayLabel = "DistrictGroups.UI[ShowGroupOverlayLabel]";
         public const string ShowServiceBuildingsLabel = "DistrictGroups.UI[ShowServiceBuildingsLabel]";
 
+        public const string GroupLabelsLabel = "DistrictGroups.UI[GroupLabelsLabel]";
+        public const string GroupLabelsTooltip = "DistrictGroups.UI[GroupLabelsTooltip]";
+        public const string GroupLabelsAboveDistrictNames = "DistrictGroups.UI[GroupLabelsAboveDistrictNames]";
+        public const string GroupLabelsBelowDistrictNames = "DistrictGroups.UI[GroupLabelsBelowDistrictNames]";
+        public const string FillSaturationLabel = "DistrictGroups.UI[FillSaturationLabel]";
+        public const string FillSaturationTooltip = "DistrictGroups.UI[FillSaturationTooltip]";
+        public const string BorderWidthLabel = "DistrictGroups.UI[BorderWidthLabel]";
+        public const string BorderWidthTooltip = "DistrictGroups.UI[BorderWidthTooltip]";
+        public const string BorderTransparencyLabel = "DistrictGroups.UI[BorderTransparencyLabel]";
+        public const string BorderTransparencyTooltip = "DistrictGroups.UI[BorderTransparencyTooltip]";
+        public const string SceneDesaturationLabel = "DistrictGroups.UI[SceneDesaturationLabel]";
+        public const string SceneDesaturationTooltip = "DistrictGroups.UI[SceneDesaturationTooltip]";
+
         public const string DeleteGroupTooltipLine1 = "DistrictGroups.UI[DeleteGroupTooltipLine1]";
         public const string DeleteGroupTooltipLine2 = "DistrictGroups.UI[DeleteGroupTooltipLine2]";
         public const string TypePickerTooltipLine1 = "DistrictGroups.UI[TypePickerTooltipLine1]";

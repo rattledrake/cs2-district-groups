@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "市辖区组" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "主要" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "覆盖图" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "开发者" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "默认" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "故障排除" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "边框宽度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "覆盖图上绘制的市辖区边界线的宽度。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "边框透明度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "覆盖图上绘制的市辖区边界线的透明度。\n\n0% 为完全不透明，100% 为完全透明。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "场景去饱和度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "显示市辖区组覆盖图时，场景其余部分的去饱和程度。\n\n0% 保持场景不变，100% 为完全灰度。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "填充饱和度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "市辖区组覆盖图填充区域的饱和程度。\n\n100% 为该组的完整颜色；数值越低，颜色越趋向灰色。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "使用填充透明化" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "为市辖区组覆盖图的填充区域启用透明化。\n\n禁用时，覆盖图将显示完全不透明的纯色，遮盖所有其他视觉内容。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "显示组名称" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "启用后，组名称将与覆盖图一同显示在地图上。\n\n这可能会影响性能。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "启用调试日志" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "将详细的调试级别记录写入模组的日志文件。\n\n这可能会影响性能。" },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "显示所有市辖区" },
                 { LocalizationKey.ShowGroupOverlayLabel, "显示市辖区组覆盖图" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "显示服务建筑" },
+
+                { LocalizationKey.GroupLabelsLabel, "显示组名称" },
+                { LocalizationKey.GroupLabelsTooltip, "启用后，组名称将与覆盖图一同显示在地图上。" },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "市辖区名称之上" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "市辖区名称之下" },
+                { LocalizationKey.FillSaturationLabel, "填充饱和度" },
+                { LocalizationKey.FillSaturationTooltip, "市辖区组覆盖图填充区域的饱和程度。\n\n100% 为该组的完整颜色，数值越低则越接近灰度。" },
+                { LocalizationKey.BorderWidthLabel, "边框宽度" },
+                { LocalizationKey.BorderWidthTooltip, "覆盖图上绘制的市辖区边界线的宽度。" },
+                { LocalizationKey.BorderTransparencyLabel, "边框透明度" },
+                { LocalizationKey.BorderTransparencyTooltip, "覆盖图上绘制的市辖区边界线的透明度。\n\n0% 为完全不透明，100% 为完全透明。" },
+                { LocalizationKey.SceneDesaturationLabel, "场景去饱和度" },
+                { LocalizationKey.SceneDesaturationTooltip, "显示市辖区组覆盖图时，场景其余部分的去饱和程度。\n\n0% 保持场景不变，100% 为完全灰度。" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "永久删除该市辖区组。" },
                 { LocalizationKey.DeleteGroupTooltipLine2, "已分配的建筑将失去其**工作区**。" },

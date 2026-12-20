@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "Grupy Dzielnic" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Główne" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Nakładka" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Deweloperskie" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Domyślne" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Rozwiązywanie problemów" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Szerokość obramowania" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Szerokość linii obramowania dzielnic rysowanych na nakładce." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Przezroczystość obramowania" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Przezroczystość linii obramowania dzielnic rysowanych na nakładce.\n\n0% oznacza pełną nieprzezroczystość, 100% pełną przezroczystość." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Desaturacja scenerii" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Jak silnie desaturowana jest pozostała część scenerii, gdy widoczna jest nakładka grupy.\n\n0% oznacza brak zmian, 100% to odcienie szarości." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Nasycenie wypełnienia" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Jak nasycone są obszary wypełnienia nakładki grupy.\n\n100% to pełny kolor grupy; niższe wartości przechodzą w stronę szarości." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Użyj przezroczystości wypełnienia" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Włącza przezroczystość obszarów wypełnienia nakładki grupy.\n\nGdy jest wyłączona, nakładka wyświetla jednolity, w pełni nieprzezroczysty kolor, który zasłania wszystkie inne elementy wizualne." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Pokaż etykiety grup" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Gdy jest włączona, nazwy grup będą wyświetlane wraz z nakładką na mapie.\n\nMoże to wpłynąć na wydajność." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Włącz logi debugowania" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Zapisuje szczegółowe wpisy poziomu debugowania do pliku dziennika moda.\n\nMoże to wpłynąć na wydajność." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Pokaż wszystkie dzielnice" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Pokaż nakładkę grupy" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Pokaż budynki usługowe" },
+
+                { LocalizationKey.GroupLabelsLabel, "Pokaż etykiety grup" },
+                { LocalizationKey.GroupLabelsTooltip, "Gdy jest włączona, nazwy grup będą wyświetlane wraz z nakładką na mapie." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Nad nazwami dzielnic" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Pod nazwami dzielnic" },
+                { LocalizationKey.FillSaturationLabel, "Nasycenie wypełnienia" },
+                { LocalizationKey.FillSaturationTooltip, "Jak nasycone są obszary wypełnienia nakładki grupy.\n\n100% to pełny kolor grupy, a niższe wartości są bliższe odcieniom szarości." },
+                { LocalizationKey.BorderWidthLabel, "Szerokość obramowania" },
+                { LocalizationKey.BorderWidthTooltip, "Szerokość linii obramowania dzielnic rysowanych na nakładce." },
+                { LocalizationKey.BorderTransparencyLabel, "Przezroczystość obramowania" },
+                { LocalizationKey.BorderTransparencyTooltip, "Przezroczystość linii obramowania dzielnic rysowanych na nakładce.\n\n0% oznacza pełną nieprzezroczystość, 100% pełną przezroczystość." },
+                { LocalizationKey.SceneDesaturationLabel, "Desaturacja scenerii" },
+                { LocalizationKey.SceneDesaturationTooltip, "Jak silnie desaturowana jest pozostała część scenerii, gdy widoczna jest nakładka grupy.\n\n0% oznacza brak zmian, 100% to odcienie szarości." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Trwale usuwa grupę." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Przypisane budynki utracą swoje **funkcjonujące dzielnice**." },

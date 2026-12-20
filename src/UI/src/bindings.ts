@@ -27,6 +27,14 @@ export const showOverlay$ = bindValue<boolean>(mod.id, "showOverlay", true)
 export const showServiceBuildings$ = bindValue<boolean>(mod.id, "showServiceBuildings", false)
 export const areasVisible$ = bindValue<boolean>(mod.id, "areasVisible", false)
 
+// How the overlay is drawn, saved as mod settings so they carry across every city
+export const overlayEnableGroupLabels$ = bindValue<boolean>(mod.id, "overlayEnableGroupLabels", true)
+export const overlayGroupLabelOrder$ = bindValue<number>(mod.id, "overlayGroupLabelOrder", 0)
+export const overlayFillSaturationPercent$ = bindValue<number>(mod.id, "overlayFillSaturationPercent", 60)
+export const overlayBorderWidth$ = bindValue<number>(mod.id, "overlayBorderWidth", 15)
+export const overlayBorderTransparency$ = bindValue<number>(mod.id, "overlayBorderTransparency", 0)
+export const overlayDesaturationPercent$ = bindValue<number>(mod.id, "overlayDesaturationPercent", 80)
+
 // True while the overlay is actually on screen, which C# can revoke out from under us
 export const overlayVisible$ = bindValue<boolean>(mod.id, "overlayVisible", false)
 

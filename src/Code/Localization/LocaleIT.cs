@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "Gruppi di Quartieri" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Principale" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Sovrimpressione" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Sviluppatore" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Predefinito" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Risoluzione problemi" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Larghezza del bordo" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Larghezza delle linee di confine dei quartieri disegnate sulla sovrimpressione." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Trasparenza del bordo" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Trasparenza delle linee di confine dei quartieri disegnate sulla sovrimpressione.\n\n0% è completamente opaco, 100% è completamente trasparente." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Desaturazione della scena" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Quanto viene desaturato il resto della scena mentre la sovrimpressione del gruppo è visibile.\n\n0% lascia la scena inalterata, 100% è in scala di grigi." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Saturazione del riempimento" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Quanto sono sature le aree di riempimento della sovrimpressione del gruppo.\n\n100% è il colore pieno del gruppo; valori più bassi sfumano verso il grigio." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Usa la trasparenza del riempimento" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Attiva la trasparenza per le aree di riempimento della sovrimpressione del gruppo.\n\nSe disattivata, la sovrimpressione mostrerà un colore solido e completamente opaco che nasconde tutti gli altri elementi visivi." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Mostra etichette dei gruppi" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Se attivata, i nomi dei gruppi verranno visualizzati con la sovrimpressione sulla mappa.\n\nQuesto potrebbe influire sulle prestazioni." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Attiva log di debug" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Scrive voci dettagliate di livello Debug nel file di log della mod.\n\nQuesto potrebbe influire sulle prestazioni." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Mostra tutti i quartieri" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Mostra sovrimpressione del gruppo" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Mostra gli edifici di servizio" },
+
+                { LocalizationKey.GroupLabelsLabel, "Mostra etichette dei gruppi" },
+                { LocalizationKey.GroupLabelsTooltip, "Se attivata, i nomi dei gruppi verranno visualizzati con la sovrimpressione sulla mappa." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Sopra i nomi dei quartieri" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Sotto i nomi dei quartieri" },
+                { LocalizationKey.FillSaturationLabel, "Saturazione del riempimento" },
+                { LocalizationKey.FillSaturationTooltip, "Quanto sono sature le aree di riempimento della sovrimpressione del gruppo.\n\n100% è il colore pieno del gruppo, mentre valori più bassi si avvicinano maggiormente alla scala di grigi." },
+                { LocalizationKey.BorderWidthLabel, "Larghezza del bordo" },
+                { LocalizationKey.BorderWidthTooltip, "Larghezza delle linee di confine dei quartieri disegnate sulla sovrimpressione." },
+                { LocalizationKey.BorderTransparencyLabel, "Trasparenza del bordo" },
+                { LocalizationKey.BorderTransparencyTooltip, "Trasparenza delle linee di confine dei quartieri disegnate sulla sovrimpressione.\n\n0% è completamente opaco, 100% è completamente trasparente." },
+                { LocalizationKey.SceneDesaturationLabel, "Desaturazione della scena" },
+                { LocalizationKey.SceneDesaturationTooltip, "Quanto viene desaturato il resto della scena mentre la sovrimpressione del gruppo è visibile.\n\n0% lascia la scena inalterata, 100% è in scala di grigi." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Elimina definitivamente il gruppo." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Gli edifici assegnati perderanno i loro **quartieri operativi**." },

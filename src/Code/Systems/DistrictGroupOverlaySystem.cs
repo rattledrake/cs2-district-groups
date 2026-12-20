@@ -160,7 +160,6 @@ namespace DistrictGroups
         // Settings the triangles were last built with; -1 = never built
         private int m_FillBuiltSaturationPercent = -1;
         private int m_FillBuiltBorderTransparency = -1;
-        private bool m_FillBuiltTransparent;
 
         // Border width last written to the fill material; -1 = never written
         private int m_AppliedBorderWidth = -1;

@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "District Groups" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Main" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Overlay" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Developer" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Default" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Troubleshooting" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Border width" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Width of the district boundary lines drawn on the overlay." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Border transparency" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Transparency of the district boundary lines drawn on the overlay.\n\n0% is fully opaque, 100% is fully transparent." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Scene desaturation" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "How much the rest of the scene is desaturated while the group overlay is visible.\n\n0% leaves the scene untouched, 100% is grayscale." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Fill saturation" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "How saturated the group overlay fill areas are.\n\n100% is the group's full color; lower values fade towards gray." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Use Fill transparency" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Enable transparency for the group overlay fill areas.\n\nWhen disabled, the overlay will display a solid, fully opaque color that masks all other visuals." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Show group labels" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "When enabled, group names will be displayed with the overlay on the map.\n\nThis may affect performance." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Enable debug logging" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Writes verbose Debug-level entries to the mod's log file.\n\nThis may affect performance." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Show all districts" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Show group overlay" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Show service buildings" },
+
+                { LocalizationKey.GroupLabelsLabel, "Show group labels" },
+                { LocalizationKey.GroupLabelsTooltip, "When enabled, group names will be displayed with the overlay on the map." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Above district names" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Below district names" },
+                { LocalizationKey.FillSaturationLabel, "Fill saturation" },
+                { LocalizationKey.FillSaturationTooltip, "How saturated the group overlay fill areas are.\n\n100% is the group's full color, while lower values are more grayscale." },
+                { LocalizationKey.BorderWidthLabel, "Border width" },
+                { LocalizationKey.BorderWidthTooltip, "Width of the district boundary lines drawn on the overlay." },
+                { LocalizationKey.BorderTransparencyLabel, "Border transparency" },
+                { LocalizationKey.BorderTransparencyTooltip, "Transparency of the district boundary lines drawn on the overlay.\n\n0% is fully opaque, 100% is fully transparent." },
+                { LocalizationKey.SceneDesaturationLabel, "Scene desaturation" },
+                { LocalizationKey.SceneDesaturationTooltip, "How much the rest of the scene is desaturated while the group overlay is visible.\n\n0% leaves the scene untouched, 100% is grayscale." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Permanently delete the group." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Assigned buildings will lose their **operating districts**." },

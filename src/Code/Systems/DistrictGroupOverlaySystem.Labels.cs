@@ -178,11 +178,13 @@ namespace DistrictGroups
         /*
             Vanilla's district names and ours share a shader and a render queue, so HDRP falls back to camera
             distance to order them, and the name mesh's huge bounds make that effectively arbitrary. The render
-            queue is sorted first, and one step up stays inside the after-post-process transparent range.
+            queue is sorted first, so one step either side of vanilla's puts every group name consistently
+            over or under every district name, and both steps stay inside HDRP's after-DRS transparent range.
         */
         private static int GetLabelQueueOffset()
         {
-            return 1;
+            Setting.GroupLabelOrder order = Mod.Settings?.OverlayGroupLabelOrder ?? Setting.kDefaultOverlayGroupLabelOrder;
+            return order == Setting.GroupLabelOrder.BelowDistrictNames ? -1 : 1;
         }
 
         // The district prefab's own name color, which vanilla multiplies into every glyph

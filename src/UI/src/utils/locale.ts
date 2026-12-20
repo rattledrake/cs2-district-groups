@@ -24,6 +24,19 @@ export const kLocale = {
     showGroupOverlayLabel: id("ShowGroupOverlayLabel"),
     showServiceBuildingsLabel: id("ShowServiceBuildingsLabel"),
 
+    groupLabelsLabel: id("GroupLabelsLabel"),
+    groupLabelsTooltip: id("GroupLabelsTooltip"),
+    groupLabelsAboveDistrictNames: id("GroupLabelsAboveDistrictNames"),
+    groupLabelsBelowDistrictNames: id("GroupLabelsBelowDistrictNames"),
+    fillSaturationLabel: id("FillSaturationLabel"),
+    fillSaturationTooltip: id("FillSaturationTooltip"),
+    borderWidthLabel: id("BorderWidthLabel"),
+    borderWidthTooltip: id("BorderWidthTooltip"),
+    borderTransparencyLabel: id("BorderTransparencyLabel"),
+    borderTransparencyTooltip: id("BorderTransparencyTooltip"),
+    sceneDesaturationLabel: id("SceneDesaturationLabel"),
+    sceneDesaturationTooltip: id("SceneDesaturationTooltip"),
+
     deleteGroupTooltipLine1: id("DeleteGroupTooltipLine1"),
     deleteGroupTooltipLine2: id("DeleteGroupTooltipLine2"),
     typePickerTooltipLine1: id("TypePickerTooltipLine1"),
@@ -97,6 +110,21 @@ const kFallback: Record<keyof typeof kLocale, string> = {
     displayDistrictAreasLabel: "Show all districts",
     showGroupOverlayLabel: "Show group overlay",
     showServiceBuildingsLabel: "Show service buildings",
+
+    groupLabelsLabel: "Show group labels",
+    groupLabelsAboveDistrictNames: "Above district names",
+    groupLabelsBelowDistrictNames: "Below district names",
+    groupLabelsTooltip: "When enabled, group names will be displayed with the overlay on the map.",
+    fillSaturationLabel: "Fill saturation",
+    fillSaturationTooltip: "How saturated the group overlay fill areas are.\n\n100% is the group's full color, while lower values are more greyscale.",
+    borderWidthLabel: "Border width",
+    borderWidthTooltip: "Width of the district boundary lines drawn on the overlay.",
+    borderTransparencyLabel: "Border transparency",
+    borderTransparencyTooltip:
+        "Transparency of the district boundary lines drawn on the overlay.\n\n0% is fully opaque, 100% is fully transparent.",
+    sceneDesaturationLabel: "Scene desaturation",
+    sceneDesaturationTooltip:
+        "How much the rest of the scene is desaturated while the group overlay is visible.\n\n0% leaves the scene untouched, 100% is grayscale.",
 
     deleteGroupTooltipLine1: "Permanently delete the group.",
     deleteGroupTooltipLine2: "Assigned buildings will lose their **operating districts**.",
@@ -172,6 +200,7 @@ export const VanillaLocale = {
         fallback: "Select to edit the name.",
     },
     policiesTab: { id: "SelectedInfoPanel.POLICIES", fallback: "Policies" },
+    visibility: { id: "SelectedInfoPanel.VISIBILITY", fallback: "Visibility" },
     operatingDistricts: {
         id: "SelectedInfoPanel.OPERATING_DISTRICTS",
         fallback: "Operating Districts",

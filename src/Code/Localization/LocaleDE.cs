@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "District Groups" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Allgemein" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Overlay" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Entwickler" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Standard" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Fehlerbehebung" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Randbreite" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Breite der Grenzlinien der Bezirke, die auf dem Overlay gezeichnet werden." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Randtransparenz" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Transparenz der Grenzlinien der Bezirke, die auf dem Overlay gezeichnet werden.\n\n0% ist vollständig deckend, 100% ist vollständig transparent." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Szenenentsättigung" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Wie stark der Rest der Szene entsättigt wird, während das Gruppen-Overlay sichtbar ist.\n\n0% lässt die Szene unverändert, 100% ergibt eine Graustufendarstellung." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Füllsättigung" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Wie gesättigt die Füllflächen des Gruppen-Overlays sind.\n\n100% entspricht der vollen Farbe der Gruppe; niedrigere Werte verblassen in Richtung Grau." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Fülltransparenz verwenden" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Aktiviert Transparenz für die Füllflächen des Gruppen-Overlays.\n\nWenn deaktiviert, zeigt das Overlay eine durchgehend deckende Farbe an, die alle anderen visuellen Elemente verdeckt." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Gruppenbeschriftungen anzeigen" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Wenn aktiviert, werden die Gruppennamen zusammen mit dem Overlay auf der Karte angezeigt.\n\nDies kann die Leistung beeinträchtigen." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Debug-Protokollierung aktivieren" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Schreibt ausführliche Einträge der Debug-Ebene in die Protokolldatei des Mods.\n\nDies kann die Leistung beeinträchtigen." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Alle Bezirke anzeigen" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Gruppen-Overlay anzeigen" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Dienstleistungsgebäude anzeigen" },
+
+                { LocalizationKey.GroupLabelsLabel, "Gruppenbeschriftungen anzeigen" },
+                { LocalizationKey.GroupLabelsTooltip, "Wenn aktiviert, werden die Gruppennamen zusammen mit dem Overlay auf der Karte angezeigt." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Über Bezirksnamen" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Unter Bezirksnamen" },
+                { LocalizationKey.FillSaturationLabel, "Füllsättigung" },
+                { LocalizationKey.FillSaturationTooltip, "Wie gesättigt die Füllflächen des Gruppen-Overlays sind.\n\n100% entspricht der vollen Farbe der Gruppe, während niedrigere Werte stärker zur Graustufendarstellung tendieren." },
+                { LocalizationKey.BorderWidthLabel, "Randbreite" },
+                { LocalizationKey.BorderWidthTooltip, "Breite der Grenzlinien der Bezirke, die auf dem Overlay gezeichnet werden." },
+                { LocalizationKey.BorderTransparencyLabel, "Randtransparenz" },
+                { LocalizationKey.BorderTransparencyTooltip, "Transparenz der Grenzlinien der Bezirke, die auf dem Overlay gezeichnet werden.\n\n0% ist vollständig deckend, 100% ist vollständig transparent." },
+                { LocalizationKey.SceneDesaturationLabel, "Szenenentsättigung" },
+                { LocalizationKey.SceneDesaturationTooltip, "Wie stark der Rest der Szene entsättigt wird, während das Gruppen-Overlay sichtbar ist.\n\n0% lässt die Szene unverändert, 100% ergibt eine Graustufendarstellung." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Löscht die Gruppe endgültig." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Zugewiesene Gebäude verlieren ihre **in Betrieb befindlichen Bezirke**." },

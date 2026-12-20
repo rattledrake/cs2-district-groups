@@ -74,19 +74,16 @@ namespace DistrictGroups
                 Mod.Settings?.OverlayBorderTransparency ?? Setting.kDefaultOverlayBorderTransparency,
                 0,
                 100);
-            bool useTransparency = Mod.Settings?.OverlayFillUseTransparency ?? Setting.kDefaultOverlayFillUseTransparency;
 
             bool geometryDirty = (m_DirtyFlags & OverlayDirtyFlags.FillGeometry) != 0;
             bool colorsDirty = saturation != m_FillBuiltSaturationPercent
-                || borderTransparency != m_FillBuiltBorderTransparency
-                || useTransparency != m_FillBuiltTransparent;
+                || borderTransparency != m_FillBuiltBorderTransparency;
             if (RefreshClock.CanClean(RefreshPhase.OverlayFill, geometryDirty || colorsDirty))
             {
-                RebuildFillTriangles(saturation, borderTransparency, useTransparency);
+                RebuildFillTriangles(saturation, borderTransparency);
                 m_DirtyFlags &= ~OverlayDirtyFlags.FillGeometry;
                 m_FillBuiltSaturationPercent = saturation;
                 m_FillBuiltBorderTransparency = borderTransparency;
-                m_FillBuiltTransparent = useTransparency;
             }
 
             if (!m_FillActive)
@@ -179,7 +176,7 @@ namespace DistrictGroups
         }
 
         // Collects every snapshot district's triangles in its groups' colors, and uploads them for drawing
-        private void RebuildFillTriangles(int saturationSetting, int borderTransparency, bool useTransparency)
+        private void RebuildFillTriangles(int saturationSetting, int borderTransparency)
         {
             bool debugLogging = Mod.log.isDebugEnabled;
             System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
@@ -213,7 +210,7 @@ namespace DistrictGroups
                 Game.Prefabs.AreaColorData prefabColors = EntityManager.HasComponent<Game.Prefabs.AreaColorData>(prefab)
                     ? EntityManager.GetComponentData<Game.Prefabs.AreaColorData>(prefab)
                     : Game.Prefabs.AreaColorData.GetDefaults();
-                float fillAlpha = useTransparency ? ((Color)prefabColors.m_FillColor).a : 1f;
+                float fillAlpha = ((Color)prefabColors.m_FillColor).a;
                 float borderAlpha = ((Color)prefabColors.m_EdgeColor).a * borderOpacity;
 
                 m_FillColors.Clear();
@@ -244,7 +241,7 @@ namespace DistrictGroups
                 stopwatch.Stop();
                 Mod.log.Debug($"Group overlay, rebuilt fill triangles; duration_ms:{stopwatch.Elapsed.TotalMilliseconds:F3} " +
                     $"district_count:{districtCount} mixed_count:{mixedCount} triangle_count:{m_FillTriangles.Count} " +
-                    $"saturation_setting:{saturationSetting} border_transparency:{borderTransparency} use_transparency:{useTransparency}");
+                    $"saturation_setting:{saturationSetting} border_transparency:{borderTransparency}");
             }
         }
 

@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "District Groups" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "メイン" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "オーバーレイ" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "開発者" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "デフォルト" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "トラブルシューティング" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "境界線の幅" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "オーバーレイに描画される特区の境界線の幅です。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "境界線の透明度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "オーバーレイに描画される特区の境界線の透明度です。\n\n0%で完全に不透明、100%で完全に透明になります。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "シーンの彩度低下" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "グループのオーバーレイが表示されている間、他のシーン全体の彩度をどれだけ下げるかを設定します。\n\n0%ではシーンはそのまま変化せず、100%では完全なグレースケールになります。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "塗りつぶしの彩度" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "グループのオーバーレイの塗りつぶし範囲の彩度を設定します。\n\n100%ではグループの色がそのまま表示され、値が低いほどグレーに近づきます。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "塗りつぶしの透明化を使用" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "グループのオーバーレイの塗りつぶし範囲の透明化を有効にします。\n\n無効にすると、オーバーレイは他のすべての表示を隠す不透明な単色で表示されます。" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "グループ名を表示" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "有効にすると、地図上のオーバーレイと共にグループ名が表示されます。\n\nパフォーマンスに影響する場合があります。" },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "デバッグログを有効化" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "詳細なDebugレベルの情報をMODのログファイルに書き込みます。\n\nパフォーマンスに影響する場合があります。" },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "すべての特区を表示" },
                 { LocalizationKey.ShowGroupOverlayLabel, "グループのオーバーレイを表示" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "サービス施設を表示" },
+
+                { LocalizationKey.GroupLabelsLabel, "グループ名を表示" },
+                { LocalizationKey.GroupLabelsTooltip, "有効にすると、地図上のオーバーレイと共にグループ名が表示されます。" },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "特区名の上" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "特区名の下" },
+                { LocalizationKey.FillSaturationLabel, "塗りつぶしの彩度" },
+                { LocalizationKey.FillSaturationTooltip, "グループのオーバーレイの塗りつぶし範囲の彩度を設定します。\n\n100%ではグループの色がそのまま表示され、値が低いほどグレースケールに近づきます。" },
+                { LocalizationKey.BorderWidthLabel, "境界線の幅" },
+                { LocalizationKey.BorderWidthTooltip, "オーバーレイに描画される特区の境界線の幅です。" },
+                { LocalizationKey.BorderTransparencyLabel, "境界線の透明度" },
+                { LocalizationKey.BorderTransparencyTooltip, "オーバーレイに描画される特区の境界線の透明度です。\n\n0%で完全に不透明、100%で完全に透明になります。" },
+                { LocalizationKey.SceneDesaturationLabel, "シーンの彩度低下" },
+                { LocalizationKey.SceneDesaturationTooltip, "グループのオーバーレイが表示されている間、他のシーン全体の彩度をどれだけ下げるかを設定します。\n\n0%ではシーンはそのまま変化せず、100%では完全なグレースケールになります。" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "グループを完全に削除します。" },
                 { LocalizationKey.DeleteGroupTooltipLine2, "割り当てられた施設は**稼働特区**を失います。" },

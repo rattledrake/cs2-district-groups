@@ -52,6 +52,10 @@ export const VC = {
         "Requirements"
     ) as any,
     TintedIcon: getModule("game-ui/common/image/tinted-icon.tsx", "TintedIcon") as any,
+    SwitchToggle: getModule(
+        "game-ui/common/input/toggle/switch-toggle/switch-toggle.tsx",
+        "SwitchToggle"
+    ) as any,
 }
 
 const iconButtonClasses = getModule(
@@ -88,6 +92,10 @@ export const VT = {
         "classes"
     ) as any,
     panel: getModule("game-ui/common/panel/panel.module.scss", "classes") as any,
+    districtVisibilitySection: getModule(
+        "game-ui/game/components/selected-info-panel/selected-info-sections/building-sections/district-visibility-section/district-visibility-section.module.scss",
+        "classes"
+    ) as any,
     districtsSection: getModule(
         "game-ui/game/components/selected-info-panel/selected-info-sections/building-sections/districts-section/districts-section.module.scss",
         "classes"
@@ -107,6 +115,12 @@ export const getPolicySections = getModule(
     "game-ui/game/components/policy/policy-group-section.tsx",
     "getPolicySections"
 ) as (policies: GroupPolicy[]) => PolicySection[]
+
+// Snaps a slider's value to multiples of the step while it is dragged.
+export const useSliderStepTransformer = getModule(
+    "game-ui/common/input/slider/slider.tsx",
+    "useStepTransformer"
+) as (step: number) => (start: number, end: number, fraction: number) => number
 
 // Vanilla Focus keys
 export const VF = {

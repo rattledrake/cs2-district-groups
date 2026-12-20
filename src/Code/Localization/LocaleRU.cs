@@ -22,29 +22,10 @@ namespace DistrictGroups
             {
                 { m_Setting.GetSettingsLocaleID(), "Группы районов" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabGeneral), "Основные" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kTabOverlay), "Слой" },
                 { m_Setting.GetOptionTabLocaleID(Setting.kTabDeveloper), "Разработчик" },
 
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDefault), "Общие" },
                 { m_Setting.GetOptionGroupLocaleID(Setting.kSectionDebug), "Устранение неполадок" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderWidth)), "Толщина границы" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderWidth)), "Толщина линий границ районов, отображаемых на слое." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayBorderTransparency)), "Прозрачность границы" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayBorderTransparency)), "Прозрачность линий границ районов, отображаемых на слое.\n\n0% — полностью непрозрачно, 100% — полностью прозрачно." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Обесцвечивание сцены" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayDesaturationPercent)), "Насколько обесцвечивается остальная часть сцены, когда отображается слой группы.\n\n0% — сцена остаётся без изменений, 100% — полностью чёрно-белая." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Насыщенность заливки" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillSaturationPercent)), "Насколько насыщена заливка областей слоя группы.\n\n100% — исходный цвет группы, при меньших значениях цвет становится более серым." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Использовать прозрачность заливки" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayFillUseTransparency)), "Включает прозрачность для областей заливки слоя группы.\n\nЕсли отключено, слой будет отображаться сплошным, полностью непрозрачным цветом, скрывающим все остальные визуальные элементы." },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Показывать подписи групп" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.OverlayEnableGroupLabels)), "Если включено, названия групп будут отображаться вместе со слоем на карте.\n\nЭто может повлиять на производительность." },
 
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.EnableDebugLogging)), "Включить отладочное логирование" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.EnableDebugLogging)), "Записывает подробные отладочные записи в файл журнала мода.\n\nЭто может повлиять на производительность." },
@@ -96,6 +77,19 @@ namespace DistrictGroups
                 { LocalizationKey.DisplayDistrictAreasLabel, "Показать все районы" },
                 { LocalizationKey.ShowGroupOverlayLabel, "Показать слой группы" },
                 { LocalizationKey.ShowServiceBuildingsLabel, "Показать здания служб" },
+
+                { LocalizationKey.GroupLabelsLabel, "Показывать подписи групп" },
+                { LocalizationKey.GroupLabelsTooltip, "Если включено, названия групп будут отображаться вместе со слоем на карте." },
+                { LocalizationKey.GroupLabelsAboveDistrictNames, "Над названиями районов" },
+                { LocalizationKey.GroupLabelsBelowDistrictNames, "Под названиями районов" },
+                { LocalizationKey.FillSaturationLabel, "Насыщенность заливки" },
+                { LocalizationKey.FillSaturationTooltip, "Насколько насыщена заливка областей слоя группы.\n\n100% — исходный цвет группы, а при меньших значениях цвет становится ближе к чёрно-белому." },
+                { LocalizationKey.BorderWidthLabel, "Толщина границы" },
+                { LocalizationKey.BorderWidthTooltip, "Толщина линий границ районов, отображаемых на слое." },
+                { LocalizationKey.BorderTransparencyLabel, "Прозрачность границы" },
+                { LocalizationKey.BorderTransparencyTooltip, "Прозрачность линий границ районов, отображаемых на слое.\n\n0% — полностью непрозрачно, 100% — полностью прозрачно." },
+                { LocalizationKey.SceneDesaturationLabel, "Обесцвечивание сцены" },
+                { LocalizationKey.SceneDesaturationTooltip, "Насколько обесцвечивается остальная часть сцены, когда отображается слой группы.\n\n0% — сцена остаётся без изменений, 100% — полностью чёрно-белая." },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Полностью удалить группу." },
                 { LocalizationKey.DeleteGroupTooltipLine2, "Назначенные здания потеряют свои **районы обслуживания**." },
