@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "Segnala un bug" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "Registra i dati di debug, poi apre il tracker delle segnalazioni GitHub della mod nel tuo browser." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "Sempre sbloccata" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "Questa mod è sempre sbloccata?\n\nSe l'opzione è disattivata, la mod si sblocca nel corso della partita, quando viene sbloccato lo strumento creazione quartiere." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "Frequenza di aggiornamento" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "Il numero di secondi da attendere tra gli aggiornamenti dell'interfaccia per le informazioni aggregate sui quartieri.\n\nAggiornare frequentemente potrebbe influire negativamente sulle prestazioni." },
 

@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "Сообщить об ошибке" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "Записывает отладочные данные, затем открывает трекер задач мода на GitHub в вашем браузере." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "Всегда разблокирован" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "Всегда ли этот мод разблокирован?\n\nЕсли отключено, мод разблокируется по ходу игры, когда станет доступен инструмент «Создание района»." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "Частота обновления" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "Количество секунд ожидания между обновлениями интерфейса для агрегированной информации о районах.\n\nЧастое обновление может негативно повлиять на производительность." },
 

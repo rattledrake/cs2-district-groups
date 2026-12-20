@@ -5,7 +5,14 @@ import { game, infoview } from "cs2/bindings"
 import { Button, FormattedParagraphs, Tooltip } from "cs2/ui"
 import { Entity, entityEquals, entityKey } from "cs2/utils"
 
-import { areaToolActive$, groups$, overlayVisible$, selectingGroup$, shouldDismissPanel$ } from "../bindings"
+import {
+    areaToolActive$,
+    groups$,
+    modIconVisible$,
+    overlayVisible$,
+    selectingGroup$,
+    shouldDismissPanel$,
+} from "../bindings"
 import { kGroupInfoPanelMaxWidth, kIconStylePaths, kPanelWidth } from "../constants"
 import { useGroupInspectionRequests } from "../inspectGroup"
 import { markdownRenderer } from "../shared"
@@ -98,6 +105,7 @@ export const GroupManager = () => {
     const managingPark = activeGamePanel?.__Type === kParkManagementPanel
     const { phase, mounted: contentMounted } = useEnterExitPhase(open && !managingPark, kFadeDurationMs)
     const areaToolActive = useValue(areaToolActive$)
+    const modIconVisible = useValue(modIconVisible$)
     const overlayVisible = useValue(overlayVisible$)
     const selectingGroup = useValue(selectingGroup$)
     const shouldDismissPanel = useValue(shouldDismissPanel$)
@@ -200,15 +208,17 @@ export const GroupManager = () => {
 
     return (
         <>
-            <Tooltip tooltip={panelToggleTooltip}>
-                <Button
-                    variant="floating"
-                    src={iconPath}
-                    tinted={!open}
-                    selected={open}
-                    onSelect={togglePanel}
-                />
-            </Tooltip>
+            {modIconVisible &&
+                <Tooltip tooltip={panelToggleTooltip}>
+                    <Button
+                        variant="floating"
+                        src={iconPath}
+                        tinted={!open}
+                        selected={open}
+                        onSelect={togglePanel}
+                    />
+                </Tooltip>
+            }
 
             <div
                 className={`${css.panelShell} ${css[phase]}`}

@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "Zgłoś błąd" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "Zapisuje dane debugowania, a następnie otwiera w przeglądarce stronę zgłoszeń błędów moda na GitHubie." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "Zawsze odblokowany" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "Czy ten mod jest zawsze odblokowany?\n\nPo wyłączeniu mod odblokowuje się w trakcie rozgrywki, gdy zostanie odblokowane narzędzie do tworzenia dzielnicy." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "Częstotliwość odświeżania" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "Liczba sekund oczekiwania między aktualizacjami interfejsu dla zagregowanych informacji o dzielnicach.\n\nCzęste aktualizowanie może negatywnie wpłynąć na wydajność." },
 

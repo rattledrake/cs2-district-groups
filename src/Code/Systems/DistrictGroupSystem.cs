@@ -36,6 +36,10 @@ namespace DistrictGroups
         private EntityQuery m_AssignmentQuery;
         // Same component as m_AssignmentQuery, but including disabled (unassigned) buildings too
         private EntityQuery m_AllAssignmentsQuery;
+        private EntityQuery m_UnlockedDistrictPrefabQuery;
+
+        // Whether the city has progressed far enough to draw districts, without which there is nothing to group.
+        public bool DistrictsUnlocked => !m_UnlockedDistrictPrefabQuery.IsEmpty;
 
         // Bumped on every group/assignment mutation (including renames and per-building assignment)
         public int Version { get; private set; }
@@ -64,6 +68,9 @@ namespace DistrictGroups
                 All = new[] { ComponentType.ReadOnly<DistrictGroupAssignment>() },
                 Options = EntityQueryOptions.IgnoreComponentEnabledState,
             });
+            m_UnlockedDistrictPrefabQuery = GetEntityQuery(
+                ComponentType.ReadOnly<DistrictData>(),
+                ComponentType.Exclude<Locked>());
             InitializeDebugSupport();
             Enabled = false;
         }

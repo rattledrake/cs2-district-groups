@@ -78,7 +78,8 @@ namespace DistrictGroups
                     RequestUpdate();
                 }
 
-                visible = EntityManager.Exists(selectedEntity)
+                visible = m_GroupSystem.DistrictsUnlocked
+                    && EntityManager.Exists(selectedEntity)
                     && EntityManager.HasBuffer<ServiceDistrict>(selectedEntity);
                 if (!visible)
                 {

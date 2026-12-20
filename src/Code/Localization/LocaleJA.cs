@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "不具合を報告" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "デバッグデータをログに記録した後、ブラウザでMODのGitHub Issueトラッカーを開きます。" },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "常にアンロック" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "このMODを常にアンロックしておきますか？\n\nオフにすると、ゲームの進行に応じて「特区作成ツール」がアンロックされたときに、MODもアンロックされます。" },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "更新頻度" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "特区の集計情報をUIで更新する間隔(秒)です。\n\n頻繁に更新すると、パフォーマンスに悪影響を及ぼす可能性があります。" },
 

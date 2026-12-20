@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "Informar de un error" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "Registra los datos de depuración y, después, abre el gestor de incidencias de GitHub del mod en tu navegador." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "Siempre desbloqueado" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "¿Está este mod siempre desbloqueado?\n\nSi se desactiva, el mod se desbloquea como parte de la partida cuando se haya desbloqueado la herramienta de creación de distritos." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "Frecuencia de actualización" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "El número de segundos que se espera entre actualizaciones de la interfaz para la información agregada de distritos.\n\nActualizar con frecuencia puede afectar negativamente al rendimiento." },
 

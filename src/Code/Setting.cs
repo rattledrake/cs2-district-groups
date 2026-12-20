@@ -40,6 +40,7 @@ namespace DistrictGroups
         public const int kDefaultOverlayFillSaturationPercent = 60;
         public const bool kDefaultOverlayFillUseTransparency = true;
         public const bool kDefaultOverlayEnableGroupLabels = true;
+        public const bool kDefaultAlwaysUnlockMod = false;
         public const int kDefaultRefreshRateSeconds = 10;
         public const bool kDefaultAllowPoliciesForAllGroupTypes = false;
 #if DEBUG
@@ -66,6 +67,7 @@ namespace DistrictGroups
             OverlayFillSaturationPercent = kDefaultOverlayFillSaturationPercent;
             OverlayFillUseTransparency = kDefaultOverlayFillUseTransparency;
             OverlayEnableGroupLabels = kDefaultOverlayEnableGroupLabels;
+            AlwaysUnlockMod = kDefaultAlwaysUnlockMod;
             RefreshRateSeconds = kDefaultRefreshRateSeconds;
             AllowPoliciesForAllGroupTypes = kDefaultAllowPoliciesForAllGroupTypes;
             EnableDebugLogging = kDefaultEnableDebugLogging;
@@ -98,6 +100,10 @@ namespace DistrictGroups
         [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
         [SettingsUISection(kTabOverlay, kSectionOverlayFill)]
         public int OverlayFillSaturationPercent { get; set; }
+
+        // Shows the mod icon in every city; when off, it waits for the city to unlock districts.
+        [SettingsUISection(kTabGeneral, kSectionDefault)]
+        public bool AlwaysUnlockMod { get; set; }
 
         // How often the mod recomputes aggregate district information
         [SettingsUISlider(min = 1, max = 30, step = 1, unit = Unit.kInteger)]

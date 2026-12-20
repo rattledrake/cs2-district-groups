@@ -309,6 +309,10 @@ namespace DistrictGroups
             AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "debugLogging",
                 () => Mod.log.isDebugEnabled));
 
+            AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "modIconVisible",
+                () => (Mod.Settings?.AlwaysUnlockMod ?? Setting.kDefaultAlwaysUnlockMod)
+                    || m_GroupSystem.DistrictsUnlocked));
+
             AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "ownsParkAdventures",
                 () => m_OwnsParkAdventures));
 

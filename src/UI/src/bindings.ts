@@ -43,6 +43,9 @@ export const selectedBuildingHasGroupAssignment$ = bindValue<boolean>(
     false
 )
 
+// Whether the city has unlocked the mod, or the player has chosen not to wait for that
+export const modIconVisible$ = bindValue<boolean>(mod.id, "modIconVisible", false)
+
 // Whether the player owns the DLC that park districts come with
 export const ownsParkAdventures$ = bindValue<boolean>(mod.id, "ownsParkAdventures", false)
 

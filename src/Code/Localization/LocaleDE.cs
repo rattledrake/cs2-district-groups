@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "Fehler melden" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "Protokolliert Debug-Daten und öffnet anschließend den GitHub-Issue-Tracker des Mods in deinem Browser." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "Immer freigeschaltet" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "Ist diese Mod immer freigeschaltet?\n\nWenn deaktiviert, wird die Mod im Spielverlauf freigeschaltet, sobald das Bezirkserstellungswerkzeug freigeschaltet wurde." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "Aktualisierungsrate" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "Die Anzahl an Sekunden, die zwischen Aktualisierungen der aggregierten Bezirksinformationen in der Benutzeroberfläche gewartet wird.\n\nHäufiges Aktualisieren kann sich negativ auf die Leistung auswirken." },
 

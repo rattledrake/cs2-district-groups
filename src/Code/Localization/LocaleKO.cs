@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "버그 신고" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "디버그 데이터를 기록한 후, 브라우저에서 모드의 GitHub 이슈 트래커를 엽니다." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "항상 잠금 해제" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "이 모드를 항상 잠금 해제된 상태로 둘까요?\n\n끄면 게임 진행에 따라 '지구 제작 도구'가 잠금 해제될 때 모드도 잠금 해제됩니다." },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "새로 고침 빈도" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "집계된 지구 정보에 대한 UI 업데이트 사이에 대기할 시간(초)입니다.\n\n자주 업데이트하면 성능에 부정적인 영향을 미칠 수 있습니다." },
 

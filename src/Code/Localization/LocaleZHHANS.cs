@@ -55,6 +55,9 @@ namespace DistrictGroups
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FileBug)), "提交错误报告" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FileBug)), "记录调试数据，然后在浏览器中打开模组的 GitHub 问题跟踪页面。" },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AlwaysUnlockMod)), "始终解锁" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.AlwaysUnlockMod)), "此模组是否始终解锁？\n\n关闭后，模组将随游戏进程，在市辖区创建工具解锁时解锁。" },
+
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RefreshRateSeconds)), "刷新率" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RefreshRateSeconds)), "在界面更新聚合市辖区信息之间等待的秒数。\n\n频繁更新可能会对性能产生负面影响。" },
 
