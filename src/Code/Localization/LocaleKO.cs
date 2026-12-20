@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "활성화하면 지도의 오버레이와 함께 그룹 이름이 표시됩니다." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "지구 이름 위" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "지구 이름 아래" },
+                { LocalizationKey.GroupLabelScaleLabel, "그룹 이름 크기" },
+                { LocalizationKey.GroupLabelScaleTooltip, "카메라를 축소할 때 그룹 이름이 더 크게 표시되고 더 먼 거리까지 화면에 남아 있습니다.\n\n1.0×면 지구 이름과 같습니다." },
                 { LocalizationKey.FillSaturationLabel, "채우기 채도" },
                 { LocalizationKey.FillSaturationTooltip, "그룹 오버레이 채우기 영역의 채도입니다.\n\n100%면 그룹의 원래 색상이 되고, 값이 낮을수록 흑백에 가까워집니다." },
                 { LocalizationKey.BorderWidthLabel, "테두리 너비" },

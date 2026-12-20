@@ -43,7 +43,8 @@ namespace DistrictGroups
 
             if (shouldSample)
             {
-                Mod.log.Debug($"Group label sample; vertex_count:{(m_NameMesh != null ? m_NameMesh.vertexCount : 0)} submesh_count:{m_NameMaterials.Count}");
+                Mod.log.Debug($"Group label sample; vertex_count:{(m_NameMesh != null ? m_NameMesh.vertexCount : 0)} submesh_count:{m_NameMaterials.Count} " +
+                    $"scale_percent:{Mod.Settings?.OverlayGroupLabelScalePercent ?? Setting.kDefaultOverlayGroupLabelScalePercent}");
             }
         }
 
@@ -267,23 +268,91 @@ namespace DistrictGroups
                 baseVertex += vertexCount;
             }
 
-            // Vertices sit around the origin and are only moved to their anchors on the GPU, so bounds come from the anchors
+            // The mesh now holds the true anchors, so the next frame re-applies any group label scale from scratch
+            m_NameAnchors = allAnchors;
+            m_NameAnchorBounds = anchorBounds;
+            m_NameMatrix = Matrix4x4.identity;
+            m_AppliedLabelViewScale = 1f;
+            SetNameMeshBounds(Vector3.zero, 1f);
+        }
+
+        // Vertices sit around the origin and are only moved to their anchors on the GPU, so bounds come from the anchors
+        private void SetNameMeshBounds(Vector3 pivot, float viewScale)
+        {
+            Bounds3 anchorBounds = m_NameAnchorBounds;
             bool hasAnchors = math.all(anchorBounds.max >= anchorBounds.min);
-            Bounds bounds = hasAnchors ? RenderingUtils.ToBounds(anchorBounds) : new Bounds(Vector3.zero, Vector3.zero);
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+            if (hasAnchors)
+            {
+                float3 center = pivot;
+                anchorBounds.min = center + (anchorBounds.min - center) / viewScale;
+                anchorBounds.max = center + (anchorBounds.max - center) / viewScale;
+                bounds = RenderingUtils.ToBounds(anchorBounds);
+            }
             bounds.Expand(kLabelBoundsMargin * 2f);
-            mesh.bounds = bounds;
+            m_NameMesh.bounds = bounds;
+        }
+
+        /*
+            Vanilla's name shader has no view distance setting. It measures each glyph's anchor against the
+            camera, grows glyphs with that distance up to 2.1 km, then shrinks them away to nothing between
+            6.0 km and 6.5 km. It reads the anchor before the draw matrix is applied, but places the glyph
+            after it. So the anchors are pulled toward the camera by the group label scale, and the matrix
+            scales everything back out around the camera by the same amount: names land where they belong
+            while the shader sees them as closer, so they grow for longer and vanish further out by that scale.
+        */
+        private void ApplyLabelViewDistance(Camera camera)
+        {
+            int percent = Mod.Settings?.OverlayGroupLabelScalePercent ?? Setting.kDefaultOverlayGroupLabelScalePercent;
+            float viewScale = math.clamp(percent,
+                Setting.kMinOverlayGroupLabelScalePercent,
+                Setting.kMaxOverlayGroupLabelScalePercent) / 100f;
+            Vector3 cameraPosition = camera.transform.position;
+
+            bool scaleChanged = viewScale != m_AppliedLabelViewScale;
+            bool cameraMoved = cameraPosition != m_AppliedLabelViewCamera;
+            bool isExtended = viewScale > 1f;
+            bool needsWrite = scaleChanged || (isExtended && cameraMoved);
+            if (!needsWrite || m_NameAnchors.Count == 0)
+            {
+                return;
+            }
+
+            if (isExtended)
+            {
+                float pull = 1f / viewScale;
+                m_NameViewAnchors.Clear();
+                for (int i = 0; i < m_NameAnchors.Count; i++)
+                {
+                    m_NameViewAnchors.Add(cameraPosition + (m_NameAnchors[i] - cameraPosition) * pull);
+                }
+                m_NameMesh.SetUVs(2, m_NameViewAnchors);
+                m_NameMatrix = Matrix4x4.TRS(cameraPosition * (1f - viewScale), Quaternion.identity, Vector3.one * viewScale);
+                SetNameMeshBounds(cameraPosition, viewScale);
+            }
+            else
+            {
+                m_NameMesh.SetUVs(2, m_NameAnchors);
+                m_NameMatrix = Matrix4x4.identity;
+                SetNameMeshBounds(Vector3.zero, 1f);
+            }
+
+            m_AppliedLabelViewScale = viewScale;
+            m_AppliedLabelViewCamera = cameraPosition;
         }
 
         // Draws each font atlas's slice of the name mesh for one camera
         private void DrawGroupLabels(Camera camera)
         {
+            ApplyLabelViewDistance(camera);
+
             for (int i = 0; i < m_NameSubMeshVertexCounts.Count; i++)
             {
                 if (m_NameSubMeshVertexCounts[i] == 0)
                 {
                     continue;
                 }
-                Graphics.DrawMesh(m_NameMesh, Matrix4x4.identity, m_NameMaterials[i], 0, camera, i, null, castShadows: false, receiveShadows: false);
+                Graphics.DrawMesh(m_NameMesh, m_NameMatrix, m_NameMaterials[i], 0, camera, i, null, castShadows: false, receiveShadows: false);
             }
         }
 
@@ -291,6 +360,9 @@ namespace DistrictGroups
         private void ReleaseLabelData()
         {
             m_NameSubMeshVertexCounts.Clear();
+            m_NameAnchors = new List<Vector3>();
+            m_AppliedLabelViewScale = 1f;
+            m_NameMatrix = Matrix4x4.identity;
             if (m_NameMesh != null)
             {
                 m_NameMesh.Clear();

@@ -30,6 +30,8 @@
         public const string GroupLabelsTooltip = "DistrictGroups.UI[GroupLabelsTooltip]";
         public const string GroupLabelsAboveDistrictNames = "DistrictGroups.UI[GroupLabelsAboveDistrictNames]";
         public const string GroupLabelsBelowDistrictNames = "DistrictGroups.UI[GroupLabelsBelowDistrictNames]";
+        public const string GroupLabelScaleLabel = "DistrictGroups.UI[GroupLabelScaleLabel]";
+        public const string GroupLabelScaleTooltip = "DistrictGroups.UI[GroupLabelScaleTooltip]";
         public const string FillSaturationLabel = "DistrictGroups.UI[FillSaturationLabel]";
         public const string FillSaturationTooltip = "DistrictGroups.UI[FillSaturationTooltip]";
         public const string BorderWidthLabel = "DistrictGroups.UI[BorderWidthLabel]";

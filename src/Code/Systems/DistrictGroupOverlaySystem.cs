@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using Colossal.Mathematics;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Areas;
@@ -181,6 +182,20 @@ namespace DistrictGroups
         // Every visible group's name in one static mesh, with one submesh per entry in m_NameMaterials
         private Mesh m_NameMesh;
         private readonly List<int> m_NameSubMeshVertexCounts = new List<int>();
+
+        // Each name vertex's true world anchor, in mesh order, and the bounds around them all
+        private List<Vector3> m_NameAnchors = new List<Vector3>();
+        private Bounds3 m_NameAnchorBounds;
+
+        // Reused each frame to hold the anchors pulled toward the camera by the group label scale
+        private readonly List<Vector3> m_NameViewAnchors = new List<Vector3>();
+
+        // Group label scale and camera position the mesh anchors were last written for
+        private float m_AppliedLabelViewScale = 1f;
+        private Vector3 m_AppliedLabelViewCamera;
+
+        // Undoes the anchor pull so names draw where they belong; identity at a group label scale of 1x
+        private Matrix4x4 m_NameMatrix = Matrix4x4.identity;
 
         // Render queue offset last applied to the name materials; int.MinValue = never applied
         private int m_AppliedLabelQueueOffset = int.MinValue;

@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "启用后，组名称将与覆盖图一同显示在地图上。" },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "市辖区名称之上" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "市辖区名称之下" },
+                { LocalizationKey.GroupLabelScaleLabel, "组名称缩放" },
+                { LocalizationKey.GroupLabelScaleTooltip, "镜头拉远时，组名称会显示得更大，并在更远的距离内保持可见。\n\n1.0× 与市辖区名称相同。" },
                 { LocalizationKey.FillSaturationLabel, "填充饱和度" },
                 { LocalizationKey.FillSaturationTooltip, "市辖区组覆盖图填充区域的饱和程度。\n\n100% 为该组的完整颜色，数值越低则越接近灰度。" },
                 { LocalizationKey.BorderWidthLabel, "边框宽度" },

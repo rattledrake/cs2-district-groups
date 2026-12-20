@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "有効にすると、地図上のオーバーレイと共にグループ名が表示されます。" },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "特区名の上" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "特区名の下" },
+                { LocalizationKey.GroupLabelScaleLabel, "グループ名のサイズ" },
+                { LocalizationKey.GroupLabelScaleTooltip, "ズームアウトしたとき、グループ名をより大きく表示し、より遠くまで表示し続けます。\n\n1.0×で特区名と同じになります。" },
                 { LocalizationKey.FillSaturationLabel, "塗りつぶしの彩度" },
                 { LocalizationKey.FillSaturationTooltip, "グループのオーバーレイの塗りつぶし範囲の彩度を設定します。\n\n100%ではグループの色がそのまま表示され、値が低いほどグレースケールに近づきます。" },
                 { LocalizationKey.BorderWidthLabel, "境界線の幅" },

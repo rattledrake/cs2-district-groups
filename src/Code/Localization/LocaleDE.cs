@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "Wenn aktiviert, werden die Gruppennamen zusammen mit dem Overlay auf der Karte angezeigt." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Über Bezirksnamen" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Unter Bezirksnamen" },
+                { LocalizationKey.GroupLabelScaleLabel, "Größe der Gruppenbeschriftungen" },
+                { LocalizationKey.GroupLabelScaleTooltip, "Beim Herauszoomen werden Gruppennamen größer dargestellt und bleiben auf größere Entfernung sichtbar.\n\n1,0× entspricht den Bezirksnamen." },
                 { LocalizationKey.FillSaturationLabel, "Füllsättigung" },
                 { LocalizationKey.FillSaturationTooltip, "Wie gesättigt die Füllflächen des Gruppen-Overlays sind.\n\n100% entspricht der vollen Farbe der Gruppe, während niedrigere Werte stärker zur Graustufendarstellung tendieren." },
                 { LocalizationKey.BorderWidthLabel, "Randbreite" },

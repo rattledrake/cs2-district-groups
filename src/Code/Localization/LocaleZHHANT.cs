@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "啟用後，群組名稱將與覆蓋圖一同顯示在地圖上。" },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "行政區名稱之上" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "行政區名稱之下" },
+                { LocalizationKey.GroupLabelScaleLabel, "群組名稱縮放" },
+                { LocalizationKey.GroupLabelScaleTooltip, "鏡頭拉遠時，群組名稱會顯示得更大，並在更遠的距離內保持可見。\n\n1.0× 與行政區名稱相同。" },
                 { LocalizationKey.FillSaturationLabel, "填色飽和度" },
                 { LocalizationKey.FillSaturationTooltip, "群組覆蓋圖填色區域的飽和程度。\n\n100% 為群組的完整顏色，數值越低則越接近灰階。" },
                 { LocalizationKey.BorderWidthLabel, "邊框寬度" },

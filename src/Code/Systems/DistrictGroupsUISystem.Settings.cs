@@ -29,6 +29,14 @@ namespace DistrictGroups
                     ? (Setting.GroupLabelOrder)value
                     : Setting.kDefaultOverlayGroupLabelOrder);
 
+            BindSetting("overlayGroupLabelScalePercent", "setOverlayGroupLabelScalePercent",
+                Setting.kDefaultOverlayGroupLabelScalePercent,
+                setting => setting.OverlayGroupLabelScalePercent,
+                (setting, value) => setting.OverlayGroupLabelScalePercent = Mathf.Clamp(
+                    value,
+                    Setting.kMinOverlayGroupLabelScalePercent,
+                    Setting.kMaxOverlayGroupLabelScalePercent));
+
             BindSetting("overlayFillSaturationPercent", "setOverlayFillSaturationPercent",
                 Setting.kDefaultOverlayFillSaturationPercent,
                 setting => setting.OverlayFillSaturationPercent,

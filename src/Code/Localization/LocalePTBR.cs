@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "Quando ativada, os nomes dos grupos serão exibidos com a sobreposição no mapa." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Acima dos nomes dos distritos" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Abaixo dos nomes dos distritos" },
+                { LocalizationKey.GroupLabelScaleLabel, "Escala dos rótulos dos grupos" },
+                { LocalizationKey.GroupLabelScaleTooltip, "Ao afastar a câmera, os nomes dos grupos aparecem maiores e continuam visíveis a distâncias maiores.\n\n1,0× corresponde aos nomes dos distritos." },
                 { LocalizationKey.FillSaturationLabel, "Saturação do preenchimento" },
                 { LocalizationKey.FillSaturationTooltip, "O quão saturadas são as áreas de preenchimento da sobreposição do grupo.\n\n100% é a cor completa do grupo, enquanto valores menores ficam mais próximos da escala de cinza." },
                 { LocalizationKey.BorderWidthLabel, "Largura da borda" },

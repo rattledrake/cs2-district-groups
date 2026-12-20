@@ -10,6 +10,7 @@ import {
     overlayDesaturationPercent$,
     overlayEnableGroupLabels$,
     overlayFillSaturationPercent$,
+    overlayGroupLabelScalePercent$,
     overlayGroupLabelOrder$,
 } from "../../bindings"
 import { useSliderStepTransformer, VC, VF, VT } from "../../components/vanilla"
@@ -20,6 +21,7 @@ import {
     setOverlayDesaturationPercent,
     setOverlayEnableGroupLabels,
     setOverlayFillSaturationPercent,
+    setOverlayGroupLabelScalePercent,
     setOverlayGroupLabelOrder,
 } from "../../triggers"
 import { useTranslation } from "../../utils/locale"
@@ -27,6 +29,9 @@ import { logger } from "../../utils/log"
 
 const kMinBorderWidth = 5
 const kMaxBorderWidth = 50
+const kMinGroupLabelScale = 1
+const kMaxGroupLabelScale = 4
+const kGroupLabelScaleStep = 0.1
 
 // Where group names draw relative to district names; values match the C# Setting.GroupLabelOrder enum.
 enum GroupLabelOrder {
@@ -143,14 +148,29 @@ interface SettingSliderRowProps {
     value: number
     start: number
     end: number
+    // Snapping interval for the thumb; defaults to whole numbers
+    step?: number
     unit: Unit
+    // Text drawn right after the value, such as a multiplication sign
+    suffix?: string
     onChange: (value: number) => void
 }
 
 // A whole-number setting, drawn like the game's district name and marker scale sliders.
-const SettingSliderRow = ({ name, label, tooltip, value, start, end, unit, onChange }: SettingSliderRowProps) => {
+const SettingSliderRow = ({
+    name,
+    label,
+    tooltip,
+    value,
+    start,
+    end,
+    step = 1,
+    unit,
+    suffix,
+    onChange,
+}: SettingSliderRowProps) => {
     const theme = VT.districtVisibilitySection
-    const stepTransformer = useSliderStepTransformer(1)
+    const stepTransformer = useSliderStepTransformer(step)
 
     /*
         Every value a drag passes through is sent on so the overlay previews it live, but the binding
@@ -205,7 +225,7 @@ const SettingSliderRow = ({ name, label, tooltip, value, start, end, unit, onCha
                     value={shown}
                     start={start}
                     end={end}
-                    gamepadStep={1}
+                    gamepadStep={step}
                     valueTransformer={stepTransformer}
                     theme={{
                         slider: theme.scaleSliderTrack,
@@ -219,6 +239,7 @@ const SettingSliderRow = ({ name, label, tooltip, value, start, end, unit, onCha
 
                 <div className={theme.scaleSliderValue}>
                     <LocalizedNumber value={shown} unit={unit} />
+                    {suffix}
                 </div>
             </div>
         </>
@@ -234,6 +255,7 @@ export const SettingsTab = ({ className }: SettingsTabProps) => {
     const t = useTranslation()
     const enableGroupLabels = useValue(overlayEnableGroupLabels$)
     const groupLabelOrder = useValue(overlayGroupLabelOrder$)
+    const groupLabelScalePercent = useValue(overlayGroupLabelScalePercent$)
     const fillSaturationPercent = useValue(overlayFillSaturationPercent$)
     const borderWidth = useValue(overlayBorderWidth$)
     const borderTransparency = useValue(overlayBorderTransparency$)
@@ -263,6 +285,19 @@ export const SettingsTab = ({ className }: SettingsTabProps) => {
                         { value: GroupLabelOrder.AboveDistrictNames, label: t("groupLabelsAboveDistrictNames") },
                         { value: GroupLabelOrder.BelowDistrictNames, label: t("groupLabelsBelowDistrictNames") },
                     ]}
+                />
+
+                <SettingSliderRow
+                    name="group_label_scale"
+                    label={t("groupLabelScaleLabel")}
+                    tooltip={t("groupLabelScaleTooltip")}
+                    value={groupLabelScalePercent / 100}
+                    start={kMinGroupLabelScale}
+                    end={kMaxGroupLabelScale}
+                    step={kGroupLabelScaleStep}
+                    unit={Unit.FloatSingleFraction}
+                    suffix="×"
+                    onChange={(scale) => setOverlayGroupLabelScalePercent(Math.round(scale * 100))}
                 />
             </VC.InfoSection>
 

@@ -28,6 +28,8 @@ export const kLocale = {
     groupLabelsTooltip: id("GroupLabelsTooltip"),
     groupLabelsAboveDistrictNames: id("GroupLabelsAboveDistrictNames"),
     groupLabelsBelowDistrictNames: id("GroupLabelsBelowDistrictNames"),
+    groupLabelScaleLabel: id("GroupLabelScaleLabel"),
+    groupLabelScaleTooltip: id("GroupLabelScaleTooltip"),
     fillSaturationLabel: id("FillSaturationLabel"),
     fillSaturationTooltip: id("FillSaturationTooltip"),
     borderWidthLabel: id("BorderWidthLabel"),
@@ -115,6 +117,9 @@ const kFallback: Record<keyof typeof kLocale, string> = {
     groupLabelsAboveDistrictNames: "Above district names",
     groupLabelsBelowDistrictNames: "Below district names",
     groupLabelsTooltip: "When enabled, group names will be displayed with the overlay on the map.",
+    groupLabelScaleLabel: "Group label scale",
+    groupLabelScaleTooltip:
+        "When zoomed out, group names are drawn larger and stay on screen further away.\n\n1.0× matches district names.",
     fillSaturationLabel: "Fill saturation",
     fillSaturationTooltip: "How saturated the group overlay fill areas are.\n\n100% is the group's full color, while lower values are more greyscale.",
     borderWidthLabel: "Border width",

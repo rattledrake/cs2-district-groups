@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "When enabled, group names will be displayed with the overlay on the map." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Above district names" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Below district names" },
+                { LocalizationKey.GroupLabelScaleLabel, "Group label scale" },
+                { LocalizationKey.GroupLabelScaleTooltip, "When zoomed out, group names are drawn larger and stay on screen further away.\n\n1.0× matches district names." },
                 { LocalizationKey.FillSaturationLabel, "Fill saturation" },
                 { LocalizationKey.FillSaturationTooltip, "How saturated the group overlay fill areas are.\n\n100% is the group's full color, while lower values are more grayscale." },
                 { LocalizationKey.BorderWidthLabel, "Border width" },

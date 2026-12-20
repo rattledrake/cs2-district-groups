@@ -41,6 +41,9 @@ namespace DistrictGroups
         public const int kDefaultOverlayFillSaturationPercent = 60;
         public const bool kDefaultOverlayEnableGroupLabels = true;
         public const GroupLabelOrder kDefaultOverlayGroupLabelOrder = GroupLabelOrder.AboveDistrictNames;
+        public const int kDefaultOverlayGroupLabelScalePercent = 200;
+        public const int kMinOverlayGroupLabelScalePercent = 100;
+        public const int kMaxOverlayGroupLabelScalePercent = 400;
         public const bool kDefaultAlwaysUnlockMod = false;
         public const int kDefaultRefreshRateSeconds = 10;
         public const bool kDefaultAllowPoliciesForAllGroupTypes = false;
@@ -68,6 +71,7 @@ namespace DistrictGroups
             OverlayFillSaturationPercent = kDefaultOverlayFillSaturationPercent;
             OverlayEnableGroupLabels = kDefaultOverlayEnableGroupLabels;
             OverlayGroupLabelOrder = kDefaultOverlayGroupLabelOrder;
+            OverlayGroupLabelScalePercent = kDefaultOverlayGroupLabelScalePercent;
             AlwaysUnlockMod = kDefaultAlwaysUnlockMod;
             RefreshRateSeconds = kDefaultRefreshRateSeconds;
             AllowPoliciesForAllGroupTypes = kDefaultAllowPoliciesForAllGroupTypes;
@@ -86,6 +90,10 @@ namespace DistrictGroups
         // Whether group names draw over or under district names.
         [SettingsUIHidden]
         public GroupLabelOrder OverlayGroupLabelOrder { get; set; }
+
+        // How much larger group names draw when zoomed out, and how much further out they stay visible, as a percentage of district names.
+        [SettingsUIHidden]
+        public int OverlayGroupLabelScalePercent { get; set; }
 
         // How much the rest of the scene is desaturated while the group overlay is visible, from 0 to 100.
         [SettingsUIHidden]

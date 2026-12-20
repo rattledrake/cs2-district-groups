@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "Se attivata, i nomi dei gruppi verranno visualizzati con la sovrimpressione sulla mappa." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Sopra i nomi dei quartieri" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Sotto i nomi dei quartieri" },
+                { LocalizationKey.GroupLabelScaleLabel, "Scala etichette dei gruppi" },
+                { LocalizationKey.GroupLabelScaleTooltip, "Quando la telecamera si allontana, i nomi dei gruppi appaiono più grandi e restano visibili a distanze maggiori.\n\n1,0× corrisponde ai nomi dei quartieri." },
                 { LocalizationKey.FillSaturationLabel, "Saturazione del riempimento" },
                 { LocalizationKey.FillSaturationTooltip, "Quanto sono sature le aree di riempimento della sovrimpressione del gruppo.\n\n100% è il colore pieno del gruppo, mentre valori più bassi si avvicinano maggiormente alla scala di grigi." },
                 { LocalizationKey.BorderWidthLabel, "Larghezza del bordo" },

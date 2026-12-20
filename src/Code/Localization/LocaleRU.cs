@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "Если включено, названия групп будут отображаться вместе со слоем на карте." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Над названиями районов" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Под названиями районов" },
+                { LocalizationKey.GroupLabelScaleLabel, "Масштаб подписей групп" },
+                { LocalizationKey.GroupLabelScaleTooltip, "При отдалении камеры названия групп отображаются крупнее и остаются видны с большего расстояния.\n\n1,0× соответствует названиям районов." },
                 { LocalizationKey.FillSaturationLabel, "Насыщенность заливки" },
                 { LocalizationKey.FillSaturationTooltip, "Насколько насыщена заливка областей слоя группы.\n\n100% — исходный цвет группы, а при меньших значениях цвет становится ближе к чёрно-белому." },
                 { LocalizationKey.BorderWidthLabel, "Толщина границы" },

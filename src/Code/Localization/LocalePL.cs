@@ -82,6 +82,8 @@ namespace DistrictGroups
                 { LocalizationKey.GroupLabelsTooltip, "Gdy jest włączona, nazwy grup będą wyświetlane wraz z nakładką na mapie." },
                 { LocalizationKey.GroupLabelsAboveDistrictNames, "Nad nazwami dzielnic" },
                 { LocalizationKey.GroupLabelsBelowDistrictNames, "Pod nazwami dzielnic" },
+                { LocalizationKey.GroupLabelScaleLabel, "Skala etykiet grup" },
+                { LocalizationKey.GroupLabelScaleTooltip, "Po oddaleniu kamery nazwy grup są wyświetlane jako większe i pozostają widoczne z większej odległości.\n\n1,0× odpowiada nazwom dzielnic." },
                 { LocalizationKey.FillSaturationLabel, "Nasycenie wypełnienia" },
                 { LocalizationKey.FillSaturationTooltip, "Jak nasycone są obszary wypełnienia nakładki grupy.\n\n100% to pełny kolor grupy, a niższe wartości są bliższe odcieniom szarości." },
                 { LocalizationKey.BorderWidthLabel, "Szerokość obramowania" },

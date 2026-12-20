@@ -21,6 +21,9 @@ export const setHideAssignedBuildings = createTrigger<[hide: boolean]>("setHideA
 // Overlay appearance settings, saved by C# once the value stops changing
 export const setOverlayEnableGroupLabels = createTrigger<[enabled: boolean]>("setOverlayEnableGroupLabels")
 export const setOverlayGroupLabelOrder = createTrigger<[order: number]>("setOverlayGroupLabelOrder")
+export const setOverlayGroupLabelScalePercent = createTrigger<[percent: number]>(
+    "setOverlayGroupLabelScalePercent",
+)
 export const setOverlayFillSaturationPercent = createTrigger<[percent: number]>("setOverlayFillSaturationPercent")
 export const setOverlayBorderWidth = createTrigger<[width: number]>("setOverlayBorderWidth")
 export const setOverlayBorderTransparency = createTrigger<[percent: number]>("setOverlayBorderTransparency")
