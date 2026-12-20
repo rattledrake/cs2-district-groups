@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "これらのグループのいずれかに割り当てられたサービス施設は、この特区にサービスを提供します。" },
 
                 { LocalizationKey.TypeGeneric, "市民" },
+
+                { LocalizationKey.MilestoneRewardName, "District Groups" },
+                { LocalizationKey.MilestoneRewardDescription, "都市の特区をグループにまとめてサービス施設に割り当て、その稼働特区を管理できるようにします。" },
             };
         }
 

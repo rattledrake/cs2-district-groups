@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "이 그룹들 중 어느 하나에 할당된 서비스 건물은 이 지구에 서비스를 제공합니다." },
 
                 { LocalizationKey.TypeGeneric, "시민" },
+
+                { LocalizationKey.MilestoneRewardName, "지구 그룹" },
+                { LocalizationKey.MilestoneRewardDescription, "도시 지구를 그룹으로 묶고 서비스 건물에 할당하여 해당 건물의 운영 지구를 관리할 수 있습니다." },
             };
         }
 

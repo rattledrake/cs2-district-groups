@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Service buildings assigned to any of these groups will provide service to this district." },
 
                 { LocalizationKey.TypeGeneric, "Civic" },
+
+                { LocalizationKey.MilestoneRewardName, "District Groups" },
+                { LocalizationKey.MilestoneRewardDescription, "Combines city districts into groups that can be assigned to service buildings to manage their operating districts." },
             };
         }
 

@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Dienstleistungsgebäude, die einer dieser Gruppen zugewiesen sind, versorgen diesen Bezirk." },
 
                 { LocalizationKey.TypeGeneric, "Bürger" },
+
+                { LocalizationKey.MilestoneRewardName, "District Groups" },
+                { LocalizationKey.MilestoneRewardDescription, "Fasst Stadtbezirke zu Gruppen zusammen, die Dienstleistungsgebäuden zugewiesen werden können, um deren in Betrieb befindliche Bezirke zu verwalten." },
             };
         }
 

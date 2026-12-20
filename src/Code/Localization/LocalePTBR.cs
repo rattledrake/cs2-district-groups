@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Edifícios de serviço atribuídos a qualquer um destes grupos atenderão este distrito." },
 
                 { LocalizationKey.TypeGeneric, "Cívico" },
+
+                { LocalizationKey.MilestoneRewardName, "Grupos de Distritos" },
+                { LocalizationKey.MilestoneRewardDescription, "Reúne distritos municipais em grupos que podem ser atribuídos a edifícios de serviço para gerenciar seus distritos em operação." },
             };
         }
 

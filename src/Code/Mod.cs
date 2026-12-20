@@ -76,6 +76,9 @@ namespace DistrictGroups
             updateSystem.UpdateAt<DistrictGroupsUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<DistrictGroupSection>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<DistrictGroupMembershipSection>(SystemUpdatePhase.UIUpdate);
+
+            // Never updates, it only has to exist by the time the world is ready.
+            updateSystem.World.GetOrCreateSystemManaged<MilestoneRewardSystem>();
         }
 
         // The Icons folder sits next to the deployed DLL - the csproj's DeployIcons

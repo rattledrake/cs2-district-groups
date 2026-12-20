@@ -76,5 +76,12 @@
         public const string MembershipSectionTooltipLine2 = "DistrictGroups.UI[MembershipSectionTooltipLine2]";
 
         public const string TypeGeneric = "DistrictGroups.UI[TypeGeneric]";
+
+        /*
+            The game builds these two ids itself when it lists the mod among a milestone's rewards,
+            so they follow its own format and have no counterpart in locale.ts.
+        */
+        public const string MilestoneRewardName = "Assets.NAME[" + MilestoneRewardSystem.kFeatureName + "]";
+        public const string MilestoneRewardDescription = "Assets.DESCRIPTION[" + MilestoneRewardSystem.kFeatureName + "]";
     }
 }

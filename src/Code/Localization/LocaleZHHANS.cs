@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "分配给其中任意一个市辖区组的服务建筑都将为此市辖区提供服务。" },
 
                 { LocalizationKey.TypeGeneric, "市民" },
+
+                { LocalizationKey.MilestoneRewardName, "市辖区组" },
+                { LocalizationKey.MilestoneRewardDescription, "将市辖区合并为组，并可分配给服务建筑，以管理其工作区。" },
             };
         }
 

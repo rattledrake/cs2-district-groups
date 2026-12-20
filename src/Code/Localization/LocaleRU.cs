@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Здания служб, назначенные любой из этих групп, будут обслуживать этот район." },
 
                 { LocalizationKey.TypeGeneric, "Гражданский" },
+
+                { LocalizationKey.MilestoneRewardName, "Группы районов" },
+                { LocalizationKey.MilestoneRewardDescription, "Объединяет районы города в группы, которые можно назначать зданиям служб для управления их районами обслуживания." },
             };
         }
 

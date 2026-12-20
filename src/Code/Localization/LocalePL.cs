@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Budynki usługowe przypisane do którejkolwiek z tych grup będą obsługiwać tę dzielnicę." },
 
                 { LocalizationKey.TypeGeneric, "Obywatelski" },
+
+                { LocalizationKey.MilestoneRewardName, "Grupy Dzielnic" },
+                { LocalizationKey.MilestoneRewardDescription, "Łączy dzielnice miasta w grupy, które można przypisywać do budynków usługowych, aby zarządzać ich funkcjonującymi dzielnicami." },
             };
         }
 

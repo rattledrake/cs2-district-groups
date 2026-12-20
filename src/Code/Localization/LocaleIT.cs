@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "Gli edifici di servizio assegnati a uno qualsiasi di questi gruppi serviranno questo quartiere." },
 
                 { LocalizationKey.TypeGeneric, "Civico" },
+
+                { LocalizationKey.MilestoneRewardName, "Gruppi di Quartieri" },
+                { LocalizationKey.MilestoneRewardDescription, "Riunisce i quartieri cittadini in gruppi che possono essere assegnati agli edifici di servizio per gestirne i quartieri operativi." },
             };
         }
 

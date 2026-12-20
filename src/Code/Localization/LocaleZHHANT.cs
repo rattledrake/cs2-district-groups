@@ -147,6 +147,9 @@ namespace DistrictGroups
                 { LocalizationKey.MembershipSectionTooltipLine2, "指派給其中任一行政區群組的服務建築都會為此行政區提供服務。" },
 
                 { LocalizationKey.TypeGeneric, "市民" },
+
+                { LocalizationKey.MilestoneRewardName, "行政區群組" },
+                { LocalizationKey.MilestoneRewardDescription, "將城市行政區合併為群組，並可指派給服務建築，以管理其操作區。" },
             };
         }
 
