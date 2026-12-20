@@ -9,6 +9,7 @@ using Game.Policies;
 using Game.Prefabs;
 using Game.Simulation;
 using System.Collections.Generic;
+using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
@@ -1014,6 +1015,7 @@ namespace DistrictGroups
         }
 
         // Already-accumulated crime, added straight into each producer's own district.
+        [BurstCompile]
         private struct SweepCrimeJob : IJob
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
@@ -1039,6 +1041,7 @@ namespace DistrictGroups
 
         // Every mail-producing building's backlog, credited to its own district - mail still waiting to be sent or
         // received is exactly what competes for the group's post facilities' storage.
+        [BurstCompile]
         private struct SweepMailJob : IJob
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
@@ -1060,6 +1063,7 @@ namespace DistrictGroups
         }
 
         // Every park district's tourist appeal, average monthly visitors and rating.
+        [BurstCompile]
         private struct SweepParksJob : IJob
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
@@ -1134,6 +1138,7 @@ namespace DistrictGroups
         }
 
         // Vanilla's own per-building fire-hazard formula, reimplemented over this system's own lookups.
+        [BurstCompile]
         private struct SweepFireHazardJob : IJob
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
@@ -1227,6 +1232,7 @@ namespace DistrictGroups
             the other sweeps this one can't be narrowed to a district beforehand: which district a patient belongs to
             only comes out of hopping from them to their household, to the building it lives in, and to its district.
         */
+        [BurstCompile]
         private struct SweepActivePatientsJob : IJob
         {
             [ReadOnly] public NativeArray<Entity> m_Hospitals;
@@ -1297,6 +1303,7 @@ namespace DistrictGroups
         }
 
         // Adds what every sweep found into one set of totals per district in scope.
+        [BurstCompile]
         private struct FoldSweepsJob : IJob
         {
             [ReadOnly] public NativeArray<SumAndCount> m_CrimeTotals;
@@ -1355,6 +1362,7 @@ namespace DistrictGroups
             Nothing stores the rate: GarbageAccumulationSystem pulls ConsumptionData off the prefab into a local, adjusts it
             and discards it. The adjustment walks the building's citizens, which is what makes this a job.
         */
+        [BurstCompile]
         private struct SweepGarbageJob : IJobParallelFor
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
@@ -1431,6 +1439,7 @@ namespace DistrictGroups
         }
 
         // One in-scope building's residents per iteration, summed into that building's own result slot.
+        [BurstCompile]
         private struct SweepResidentsJob : IJobParallelFor
         {
             [ReadOnly] public NativeArray<ScopedBuilding> m_Buildings;
