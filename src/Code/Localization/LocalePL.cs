@@ -98,7 +98,7 @@ namespace DistrictGroups
                 { LocalizationKey.ShowServiceBuildingsLabel, "Pokaż budynki usługowe" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Trwale usuwa grupę." },
-                { LocalizationKey.DeleteGroupTooltipLine2, "Przypisane budynki utracą swoje **obsługiwane dzielnice**." },
+                { LocalizationKey.DeleteGroupTooltipLine2, "Przypisane budynki utracą swoje **funkcjonujące dzielnice**." },
                 { LocalizationKey.TypePickerTooltipLine1, "Zmienia **typ** grupy." },
                 { LocalizationKey.TypePickerTooltipLine2, "Grupy typu **obywatelski** można przypisać do każdego budynku usługowego." },
                 { LocalizationKey.TypePickerTooltipLine3, "Wszystkie inne typy są dostępne tylko dla odpowiadających im budynków usługowych." },
@@ -123,11 +123,11 @@ namespace DistrictGroups
                 { LocalizationKey.ShowOverlayAndBuildingsLabel, "Pokaż nakładkę i budynki" },
 
                 { LocalizationKey.ToggleTooltipTitle, "**GRUPY DZIELNIC**" },
-                { LocalizationKey.ToggleTooltipBody, "Twórz grupy dzielnic, które można przypisywać do budynków usługowych, aby automatycznie zarządzać ich **obsługiwanymi dzielnicami**." },
+                { LocalizationKey.ToggleTooltipBody, "Twórz grupy dzielnic, które można przypisywać do budynków usługowych, aby automatycznie zarządzać ich **funkcjonującymi dzielnicami**." },
 
                 { LocalizationKey.SectionTooltipLine1, "Budynki usługowe można przypisać do **grupy dzielnic**." },
-                { LocalizationKey.SectionTooltipLine2, "Po przypisaniu grupa zarządza **obsługiwanymi dzielnicami** budynku." },
-                { LocalizationKey.SectionTooltipLine3, "Bez przypisania **obsługiwane dzielnice** są zarządzane ręcznie." },
+                { LocalizationKey.SectionTooltipLine2, "Po przypisaniu grupa zarządza **funkcjonującymi dzielnicami** budynku." },
+                { LocalizationKey.SectionTooltipLine3, "Bez przypisania **funkcjonujące dzielnice** są zarządzane ręcznie." },
                 { LocalizationKey.SectionTooltipLine4, "UWAGA: Panel informacyjny może potrzebować kilku sekund, aby zaktualizować widok po zmianie przypisania." },
                 { LocalizationKey.SectionLabel, "GRUPA DZIELNIC" },
                 { LocalizationKey.ReadOnlySectionTooltipLine1, "Ten budynek jest obecnie przypisany do grupy dzielnic." },

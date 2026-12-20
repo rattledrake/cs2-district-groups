@@ -98,7 +98,7 @@ namespace DistrictGroups
                 { LocalizationKey.ShowServiceBuildingsLabel, "顯示服務建築" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "永久刪除此群組。" },
-                { LocalizationKey.DeleteGroupTooltipLine2, "已指派的建築將失去其**行政區**。" },
+                { LocalizationKey.DeleteGroupTooltipLine2, "已指派的建築將失去其**操作區**。" },
                 { LocalizationKey.TypePickerTooltipLine1, "變更群組的**類型**。" },
                 { LocalizationKey.TypePickerTooltipLine2, "**市民**群組可指派給任何服務建築。" },
                 { LocalizationKey.TypePickerTooltipLine3, "其他所有類型僅適用於對應的服務建築。" },
@@ -123,11 +123,11 @@ namespace DistrictGroups
                 { LocalizationKey.ShowOverlayAndBuildingsLabel, "顯示覆蓋圖和建築" },
 
                 { LocalizationKey.ToggleTooltipTitle, "**行政區群組**" },
-                { LocalizationKey.ToggleTooltipBody, "建立行政區群組並指派給服務建築，自動管理其**行政區**。" },
+                { LocalizationKey.ToggleTooltipBody, "建立行政區群組並指派給服務建築，自動管理其**操作區**。" },
 
                 { LocalizationKey.SectionTooltipLine1, "服務建築可以被指派給**行政區群組**。" },
-                { LocalizationKey.SectionTooltipLine2, "指派後，群組將為該建築管理**行政區**。" },
-                { LocalizationKey.SectionTooltipLine3, "取消指派後，**行政區**將改為手動管理。" },
+                { LocalizationKey.SectionTooltipLine2, "指派後，群組將為該建築管理**操作區**。" },
+                { LocalizationKey.SectionTooltipLine3, "取消指派後，**操作區**將改為手動管理。" },
                 { LocalizationKey.SectionTooltipLine4, "注意：變更指派後，資訊面板可能需要幾秒鐘才會更新顯示。" },
                 { LocalizationKey.SectionLabel, "行政區群組" },
                 { LocalizationKey.ReadOnlySectionTooltipLine1, "此建築目前已指派給一個行政區群組。" },

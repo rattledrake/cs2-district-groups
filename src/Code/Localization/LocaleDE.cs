@@ -98,7 +98,7 @@ namespace DistrictGroups
                 { LocalizationKey.ShowServiceBuildingsLabel, "Dienstleistungsgebäude anzeigen" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "Löscht die Gruppe endgültig." },
-                { LocalizationKey.DeleteGroupTooltipLine2, "Zugewiesene Gebäude verlieren ihre **versorgten Bezirke**." },
+                { LocalizationKey.DeleteGroupTooltipLine2, "Zugewiesene Gebäude verlieren ihre **in Betrieb befindlichen Bezirke**." },
                 { LocalizationKey.TypePickerTooltipLine1, "Ändert den **Typ** der Gruppe." },
                 { LocalizationKey.TypePickerTooltipLine2, "Gruppen des Typs **Bürger** können jedem Dienstleistungsgebäude zugewiesen werden." },
                 { LocalizationKey.TypePickerTooltipLine3, "Alle anderen Typen stehen nur passenden Dienstleistungsgebäuden zur Verfügung." },
@@ -123,11 +123,11 @@ namespace DistrictGroups
                 { LocalizationKey.ShowOverlayAndBuildingsLabel, "Overlay und Gebäude anzeigen" },
 
                 { LocalizationKey.ToggleTooltipTitle, "**BEZIRKSGRUPPEN**" },
-                { LocalizationKey.ToggleTooltipBody, "Erstelle Gruppen von Bezirken, die du Dienstleistungsgebäuden zuweisen kannst, um deren **versorgte Bezirke** automatisch zu verwalten." },
+                { LocalizationKey.ToggleTooltipBody, "Erstelle Gruppen von Bezirken, die du Dienstleistungsgebäuden zuweisen kannst, um deren **in Betrieb befindliche Bezirke** automatisch zu verwalten." },
 
                 { LocalizationKey.SectionTooltipLine1, "Dienstleistungsgebäude können einer **Bezirksgruppe** zugewiesen werden." },
-                { LocalizationKey.SectionTooltipLine2, "Bei Zuweisung verwaltet die Gruppe die **versorgten Bezirke** für das Gebäude." },
-                { LocalizationKey.SectionTooltipLine3, "Ohne Zuweisung werden die **versorgten Bezirke** manuell verwaltet." },
+                { LocalizationKey.SectionTooltipLine2, "Bei Zuweisung verwaltet die Gruppe die **in Betrieb befindlichen Bezirke** für das Gebäude." },
+                { LocalizationKey.SectionTooltipLine3, "Ohne Zuweisung werden die **in Betrieb befindlichen Bezirke** manuell verwaltet." },
                 { LocalizationKey.SectionTooltipLine4, "HINWEIS: Es kann einige Sekunden dauern, bis sich die Anzeige des Infopanels nach einer Änderung der Zuweisung aktualisiert." },
                 { LocalizationKey.SectionLabel, "BEZIRKSGRUPPE" },
                 { LocalizationKey.ReadOnlySectionTooltipLine1, "Dieses Gebäude ist derzeit einer Bezirksgruppe zugewiesen." },

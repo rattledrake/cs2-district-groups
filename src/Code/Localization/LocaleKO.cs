@@ -98,7 +98,7 @@ namespace DistrictGroups
                 { LocalizationKey.ShowServiceBuildingsLabel, "서비스 건물 표시" },
 
                 { LocalizationKey.DeleteGroupTooltipLine1, "그룹을 영구적으로 삭제합니다." },
-                { LocalizationKey.DeleteGroupTooltipLine2, "할당된 건물은 **운영 지구**을 잃게 됩니다." },
+                { LocalizationKey.DeleteGroupTooltipLine2, "할당된 건물은 **운영 지구**를 잃게 됩니다." },
                 { LocalizationKey.TypePickerTooltipLine1, "그룹의 **유형**을 변경합니다." },
                 { LocalizationKey.TypePickerTooltipLine2, "**시민** 그룹은 모든 서비스 건물에 할당할 수 있습니다." },
                 { LocalizationKey.TypePickerTooltipLine3, "다른 모든 유형은 일치하는 서비스 건물에만 사용할 수 있습니다." },
@@ -123,11 +123,11 @@ namespace DistrictGroups
                 { LocalizationKey.ShowOverlayAndBuildingsLabel, "오버레이 및 건물 표시" },
 
                 { LocalizationKey.ToggleTooltipTitle, "**지구 그룹**" },
-                { LocalizationKey.ToggleTooltipBody, "지구 그룹을 만들어 서비스 건물에 할당하면 **운영 지구**이 자동으로 관리됩니다." },
+                { LocalizationKey.ToggleTooltipBody, "지구 그룹을 만들어 서비스 건물에 할당하면 **운영 지구**가 자동으로 관리됩니다." },
 
                 { LocalizationKey.SectionTooltipLine1, "서비스 건물은 **지구 그룹**에 할당할 수 있습니다." },
-                { LocalizationKey.SectionTooltipLine2, "할당하면 그룹이 해당 건물의 **운영 지구**을 관리합니다." },
-                { LocalizationKey.SectionTooltipLine3, "할당을 해제하면 **운영 지구**을 수동으로 관리합니다." },
+                { LocalizationKey.SectionTooltipLine2, "할당하면 그룹이 해당 건물의 **운영 지구**를 관리합니다." },
+                { LocalizationKey.SectionTooltipLine3, "할당을 해제하면 **운영 지구**를 수동으로 관리합니다." },
                 { LocalizationKey.SectionTooltipLine4, "참고: 할당을 변경한 후 정보 패널이 화면에 반영되기까지 몇 초 정도 걸릴 수 있습니다." },
                 { LocalizationKey.SectionLabel, "지구 그룹" },
                 { LocalizationKey.ReadOnlySectionTooltipLine1, "이 건물은 현재 지구 그룹에 할당되어 있습니다." },
