@@ -225,7 +225,7 @@ namespace DistrictGroups
             List<Color32> allColors = new List<Color32>();
             List<Vector2> allUv0 = new List<Vector2>();
             List<Vector2> allUv1 = new List<Vector2>();
-            List<Vector3> allAnchors = new List<Vector3>();
+            m_NameAnchors.Clear();
             m_NameSubMeshVertexCounts.Clear();
             for (int i = 0; i < m_NameMaterials.Count; i++)
             {
@@ -237,7 +237,7 @@ namespace DistrictGroups
                     allColors.AddRange(colors[i]);
                     allUv0.AddRange(uv0[i]);
                     allUv1.AddRange(uv1[i]);
-                    allAnchors.AddRange(anchors[i]);
+                    m_NameAnchors.AddRange(anchors[i]);
                 }
             }
 
@@ -255,21 +255,21 @@ namespace DistrictGroups
             for (int i = 0; i < m_NameSubMeshVertexCounts.Count; i++)
             {
                 int vertexCount = m_NameSubMeshVertexCounts[i];
-                int[] indices = new int[(vertexCount >> 2) * 6];
-                for (int quad = 0, index = 0; quad < vertexCount; quad += 4, index += 6)
+                List<int> indices = m_NameIndexScratch;
+                indices.Clear();
+                for (int quad = 0; quad < vertexCount; quad += 4)
                 {
-                    indices[index] = baseVertex + quad;
-                    indices[index + 1] = baseVertex + quad + 1;
-                    indices[index + 2] = baseVertex + quad + 2;
-                    indices[index + 3] = baseVertex + quad + 2;
-                    indices[index + 4] = baseVertex + quad + 3;
-                    indices[index + 5] = baseVertex + quad;
+                    indices.Add(baseVertex + quad);
+                    indices.Add(baseVertex + quad + 1);
+                    indices.Add(baseVertex + quad + 2);
+                    indices.Add(baseVertex + quad + 2);
+                    indices.Add(baseVertex + quad + 3);
+                    indices.Add(baseVertex + quad);
                 }
                 mesh.SetTriangles(indices, i, calculateBounds: false);
                 baseVertex += vertexCount;
             }
 
-            m_NameAnchors = allAnchors;
             m_NameAnchorBounds = anchorBounds;
 
             /*
@@ -420,7 +420,7 @@ namespace DistrictGroups
         private void ReleaseLabelData()
         {
             m_NameSubMeshVertexCounts.Clear();
-            m_NameAnchors = new List<Vector3>();
+            m_NameAnchors.Clear();
             m_LabelAnchors.Clear();
             m_AppliedLabelViewScale = 1f;
             m_NameMatrix = Matrix4x4.identity;

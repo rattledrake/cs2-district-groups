@@ -61,13 +61,16 @@ namespace DistrictGroups
         }
 
         // Area-weighted member centroid of each visible group with >=1 Geometry-carrying member.
-        private sealed class GroupSnapshot
+        private struct GroupSnapshot
         {
             public float3 Center;
         }
 
         private readonly Dictionary<Entity, DistrictSnapshot> m_DistrictSnapshots = new Dictionary<Entity, DistrictSnapshot>();
         private readonly Dictionary<Entity, GroupSnapshot> m_GroupSnapshots = new Dictionary<Entity, GroupSnapshot>();
+
+        // District rows from earlier rebuilds, emptied and kept so the next rebuild can refill them
+        private readonly Stack<DistrictSnapshot> m_SpareDistrictSnapshots = new Stack<DistrictSnapshot>();
 
         // What overlay-derived state needs rebuilding; bits are set by DetectChanges and
         // the explicit invalidation sites, cleared by each consumer after it rebuilds.
@@ -179,8 +182,11 @@ namespace DistrictGroups
         private readonly List<int> m_NameSubMeshVertexCounts = new List<int>();
 
         // Each name vertex's true world anchor, in mesh order, and the bounds around them all
-        private List<Vector3> m_NameAnchors = new List<Vector3>();
+        private readonly List<Vector3> m_NameAnchors = new List<Vector3>();
         private Bounds3 m_NameAnchorBounds;
+
+        // Reused by every name mesh rebuild to hold one submesh's indices at a time
+        private readonly List<int> m_NameIndexScratch = new List<int>();
 
         // Each drawn group name's true world anchor, one per name rather than per vertex
         private readonly List<Vector3> m_LabelAnchors = new List<Vector3>();
@@ -264,8 +270,7 @@ namespace DistrictGroups
             m_DirtyFlags = OverlayDirtyFlags.All;
 
             // Snapshot rows are keyed by the previous city's entities - drop them outright.
-            m_DistrictSnapshots.Clear();
-            m_GroupSnapshots.Clear();
+            ClearOverlaySnapshot();
 
             // These hold the previous city's geometry and names, so they must not draw before the first rebuild.
             ReleaseFillData();
@@ -479,8 +484,7 @@ namespace DistrictGroups
             bool debugLogging = Mod.log.isDebugEnabled;
             System.Diagnostics.Stopwatch stopwatch = debugLogging ? System.Diagnostics.Stopwatch.StartNew() : null;
 
-            m_DistrictSnapshots.Clear();
-            m_GroupSnapshots.Clear();
+            ClearOverlaySnapshot();
 
             Entity focusedGroup = m_GroupSystem.FocusedGroup;
             bool hasFocusedGroup = focusedGroup != Entity.Null;
@@ -545,20 +549,32 @@ namespace DistrictGroups
             }
         }
 
-        // Copies everything the overlay needs from one district's ECS data
+        // Copies everything the overlay needs from one district's ECS data, into a spare row when there is one
         private DistrictSnapshot CaptureDistrictSnapshot(Entity district)
         {
-            DistrictSnapshot snapshot = new DistrictSnapshot { Colors = new List<Color>() };
+            DistrictSnapshot snapshot = m_SpareDistrictSnapshots.Count > 0
+                ? m_SpareDistrictSnapshots.Pop()
+                : new DistrictSnapshot { Colors = new List<Color>() };
 
-            if (EntityManager.HasComponent<Geometry>(district))
-            {
-                Geometry geometry = EntityManager.GetComponentData<Geometry>(district);
-                snapshot.HasGeometry = true;
-                snapshot.SurfaceArea = geometry.m_SurfaceArea;
-                snapshot.GeometryCenter = geometry.m_CenterPosition;
-            }
+            bool hasGeometry = EntityManager.HasComponent<Geometry>(district);
+            Geometry geometry = hasGeometry ? EntityManager.GetComponentData<Geometry>(district) : default;
+            snapshot.HasGeometry = hasGeometry;
+            snapshot.SurfaceArea = geometry.m_SurfaceArea;
+            snapshot.GeometryCenter = geometry.m_CenterPosition;
 
             return snapshot;
+        }
+
+        // Empties the snapshot, keeping its district rows aside for the next rebuild to reuse
+        private void ClearOverlaySnapshot()
+        {
+            foreach (DistrictSnapshot snapshot in m_DistrictSnapshots.Values)
+            {
+                snapshot.Colors.Clear();
+                m_SpareDistrictSnapshots.Push(snapshot);
+            }
+            m_DistrictSnapshots.Clear();
+            m_GroupSnapshots.Clear();
         }
 
         // Tears down every runtime asset the overlay owns and forces the panel closed.
@@ -584,8 +600,8 @@ namespace DistrictGroups
             DestroyLabelResources();
             m_LabelsActive = false;
 
-            m_DistrictSnapshots.Clear();
-            m_GroupSnapshots.Clear();
+            ClearOverlaySnapshot();
+            m_SpareDistrictSnapshots.Clear();
             m_DirtyFlags = OverlayDirtyFlags.All;
 
             Mod.log.Info("Finished removing all group overlay state from the world");
