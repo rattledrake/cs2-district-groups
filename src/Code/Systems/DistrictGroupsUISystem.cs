@@ -244,13 +244,22 @@ namespace DistrictGroups
                 RefreshPhase.ServiceBuildings,
                 ref m_LastSeenServiceBuildingsRefreshVersion);
 
-            // Asks for a fresh sweep; it lands a frame or more later and reports itself through statsArrived
+            /*
+                A due refresh only asks for a fresh sweep rather than writing the groups straight away.
+                The sweep lands a frame or more later and reports itself through statsArrived, which writes them once.
+                Writing on the due frame too would send the whole payload twice, the first time with the old stats.
+                Stats are only asked for while the UI is listening, so a closed panel never starts a sweep.
+            */
             if (groupsRefreshDue)
             {
                 m_StatsSystem.InvalidateDistrictStats();
+                if (m_GroupsBinding.active)
+                {
+                    m_StatsSystem.RequestStats();
+                }
             }
 
-            if (mutated || statsArrived || groupsRefreshDue)
+            if (mutated || statsArrived)
             {
                 m_GroupsBinding.Update();
             }
