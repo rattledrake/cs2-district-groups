@@ -109,7 +109,7 @@ export interface PolicyRequirements {
     requireAny: unknown[]
 }
 
-// A district policy, with how every district of the focused group currently has it set
+// A district policy the focused group's kind of district can carry
 export interface GroupPolicy {
     // The policy prefab, which is what every policy write names as its subject
     entity: Entity
@@ -128,6 +128,11 @@ export interface GroupPolicy {
     exclusiveGroup: Entity | null
     // Whether the policy can only be switched off by switching on another of its exclusive group
     exclusiveRequired: boolean
+}
+
+// How every district of the focused group currently has one policy set
+export interface GroupPolicyState {
+    policy: Entity
     // Empty when no group is focused, or when the focused group has no districts
     districts: DistrictPolicyState[]
 }

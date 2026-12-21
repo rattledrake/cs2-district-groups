@@ -38,8 +38,11 @@ namespace DistrictGroups
         // The PolicyData order version the list was last built from; the dirty flag covers the first build.
         private int m_SeenPolicyPrefabVersion;
 
-        // Identifies the answer every policy read currently gives, changing whenever that answer could have.
-        public int Version { get; private set; }
+        // Identifies the current policy lists, changing whenever they are rebuilt.
+        public int ListVersion { get; private set; }
+
+        // Changes whenever any district in the city may have had a policy switched or adjusted.
+        public int DistrictStateVersion { get; private set; }
 
         // The policies that apply to the districts a group of this type holds, in the order the game's own policy lists use.
         public IReadOnlyList<DistrictPolicy> GetPolicies(GroupServiceType type) =>
@@ -92,7 +95,7 @@ namespace DistrictGroups
         {
             base.OnGameLoadingComplete(purpose, mode);
             m_PoliciesDirty = true;
-            Version++;
+            ListVersion++;
         }
 
         // The list is sorted by each policy's display name, so a new active language reorders it.
@@ -119,11 +122,12 @@ namespace DistrictGroups
             {
                 m_PoliciesDirty = false;
                 RebuildPolicies();
+                ListVersion++;
             }
 
-            if (listStale || districtPolicyChanged)
+            if (districtPolicyChanged)
             {
-                Version++;
+                DistrictStateVersion++;
             }
         }
 

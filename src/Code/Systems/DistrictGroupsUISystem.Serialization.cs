@@ -136,12 +136,11 @@ namespace DistrictGroups
             writer.ArrayEnd();
         }
 
+        // Every policy the focused group's kind of district can carry, without how any district has it set.
         private void WriteGroupPolicies(IJsonWriter writer)
         {
             IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(GetFocusedGroupType());
-            m_DistrictPolicies.Update(this);
-
-            CollectPolicyDistricts(m_GroupSystem.FocusedGroup);
+            m_WrittenPolicyList = policies;
 
             writer.ArrayBegin(policies.Count);
             foreach (DistrictPolicy policy in policies)
@@ -156,6 +155,25 @@ namespace DistrictGroups
                 writer.PropertyName("slider");
                 WritePolicySlider(writer, policy);
                 WritePolicyRequirement(writer, policy);
+                writer.TypeEnd();
+            }
+            writer.ArrayEnd();
+        }
+
+        // How every member district of the focused group has each of those policies set, in the same order.
+        private void WriteGroupPolicyStates(IJsonWriter writer)
+        {
+            IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(GetFocusedGroupType());
+            m_DistrictPolicies.Update(this);
+
+            CollectPolicyDistricts(m_GroupSystem.FocusedGroup);
+
+            writer.ArrayBegin(policies.Count);
+            foreach (DistrictPolicy policy in policies)
+            {
+                writer.TypeBegin("GroupPolicyState");
+                writer.PropertyName("policy");
+                WriteEntity(writer, policy.m_Policy);
                 writer.PropertyName("districts");
                 WritePolicyDistricts(writer, policy);
                 writer.TypeEnd();

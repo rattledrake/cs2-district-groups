@@ -93,18 +93,23 @@ namespace DistrictGroups
         private RawValueBinding m_ServiceBuildingsBinding;
         private RawValueBinding m_SelectingGroupBinding;
         private RawValueBinding m_GroupPoliciesBinding;
+        private RawValueBinding m_GroupPolicyStatesBinding;
         private int m_LastSeenGroupVersion = -1;
         private int m_LastSeenStatsVersion = -1;
         private int m_LastSeenTypeFilter = -1;
         private int m_LastSeenTargetVersion;
         private int m_LastSeenAssignmentOrderVersion = -1;
-        private int m_LastSeenPolicyVersion = -1;
+        private int m_LastSeenPolicyListVersion = -1;
+        private int m_LastSeenDistrictPolicyStateVersion = -1;
         private int m_LastSeenGroupCompositionVersion = -1;
         private Entity m_LastSeenFocusedGroup = Entity.Null;
         private Entity m_LastSeenSelectingGroup = Entity.Null;
         private int m_LastSeenGroupsRefreshVersion = RefreshClock.kNeverRefreshed;
         private int m_LastSeenServiceBuildingsRefreshVersion = RefreshClock.kNeverRefreshed;
         private int m_LastSeenParkPoliciesRefreshVersion = RefreshClock.kNeverRefreshed;
+
+        // The policy list the groupPolicies binding last sent, so a focus change onto the other kind of district can be told apart.
+        private IReadOnlyList<DistrictPolicy> m_WrittenPolicyList;
 
         // Scratch space for the focused group's member districts, reused by every policy payload.
         private readonly List<PolicyDistrict> m_PolicyDistricts = new List<PolicyDistrict>();
@@ -288,25 +293,42 @@ namespace DistrictGroups
                 m_SelectingGroupBinding.Update();
             }
 
-            int policyVersion = m_PolicySystem.Version;
+            int policyListVersion = m_PolicySystem.ListVersion;
+            int districtPolicyStateVersion = m_PolicySystem.DistrictStateVersion;
             int compositionVersion = m_GroupSystem.GroupCompositionVersion;
             Entity focusedGroup = m_GroupSystem.FocusedGroup;
+            GroupServiceType focusedType = GetFocusedGroupType();
+            IReadOnlyList<DistrictPolicy> focusedPolicies = m_PolicySystem.GetPolicies(focusedType);
 
-            bool policiesChanged = policyVersion != m_LastSeenPolicyVersion;
+            bool policyListRebuilt = policyListVersion != m_LastSeenPolicyListVersion;
+            bool districtPoliciesChanged = districtPolicyStateVersion != m_LastSeenDistrictPolicyStateVersion;
             bool membersChanged = compositionVersion != m_LastSeenGroupCompositionVersion;
             bool focusChanged = focusedGroup != m_LastSeenFocusedGroup;
+            bool policyListSwapped = !ReferenceEquals(focusedPolicies, m_WrittenPolicyList);
 
-            m_LastSeenPolicyVersion = policyVersion;
+            m_LastSeenPolicyListVersion = policyListVersion;
+            m_LastSeenDistrictPolicyStateVersion = districtPolicyStateVersion;
             m_LastSeenGroupCompositionVersion = compositionVersion;
             m_LastSeenFocusedGroup = focusedGroup;
 
-            // Visitors arrive without touching any policy, so a park group's policies are also read again on a timer
-            bool visitorsDue = GroupServiceTypes.HoldsParkDistricts(GetFocusedGroupType())
+            // Visitors and park experience both grow without touching any policy, so a park group's policies are also read again on a timer
+            bool parkProgressDue = GroupServiceTypes.HoldsParkDistricts(focusedType)
                 && RefreshClock.IsDue(RefreshPhase.ParkPolicies, ref m_LastSeenParkPoliciesRefreshVersion);
 
-            if (policiesChanged || membersChanged || focusChanged || visitorsDue)
+            /*
+                The policy list is the costly half to write, since the game's own requirement and effect
+                descriptions are built fresh for every policy, and it changes far less often than how the
+                districts have each policy set. Its only moving part is the unlock progress a locked policy
+                shows, which for park policies is park experience.
+            */
+            if (policyListRebuilt || policyListSwapped || (parkProgressDue && HasLockedPolicy(focusedPolicies)))
             {
                 m_GroupPoliciesBinding.Update();
+            }
+
+            if (policyListRebuilt || districtPoliciesChanged || membersChanged || focusChanged || parkProgressDue)
+            {
+                m_GroupPolicyStatesBinding.Update();
             }
 
             SaveSettingsIfDue();
@@ -317,6 +339,19 @@ namespace DistrictGroups
             EntityManager.TryGetComponent(m_GroupSystem.FocusedGroup, out DistrictGroupData group)
                 ? group.m_Type
                 : GroupServiceType.Generic;
+
+        private static bool HasLockedPolicy(IReadOnlyList<DistrictPolicy> policies)
+        {
+            foreach (DistrictPolicy policy in policies)
+            {
+                if (policy.m_Requirement.m_Locked)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         private bool IsCameraBlockingPanel()
         {
@@ -394,7 +429,9 @@ namespace DistrictGroups
         private void SetupPolicyBindings()
         {
             m_GroupPoliciesBinding = new RawValueBinding(kBindingGroup, "groupPolicies", WriteGroupPolicies);
+            m_GroupPolicyStatesBinding = new RawValueBinding(kBindingGroup, "groupPolicyStates", WriteGroupPolicyStates);
             AddBinding(m_GroupPoliciesBinding);
+            AddBinding(m_GroupPolicyStatesBinding);
 
             AddUpdateBinding(new GetterValueBinding<bool>(kBindingGroup, "allowPoliciesForAllGroupTypes",
                 () => Mod.Settings?.AllowPoliciesForAllGroupTypes ?? Setting.kDefaultAllowPoliciesForAllGroupTypes));

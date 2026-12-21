@@ -45,19 +45,21 @@ const tally = (districts: DistrictPolicyState[]): PolicyTally => {
 interface PolicyRowProps {
     group: Group
     policy: GroupPolicy
+    // How each district of the group has the policy set
+    districts: DistrictPolicyState[]
     expanded: boolean
     onToggleExpanded: () => void
 }
 
 // One policy across the whole group: what its districts add up to, over the districts themselves.
-export const PolicyRow = ({ group, policy, expanded, onToggleExpanded }: PolicyRowProps) => {
+export const PolicyRow = ({ group, policy, districts, expanded, onToggleExpanded }: PolicyRowProps) => {
     const t = useTranslation()
     // Not every policy ships a description, and an empty tooltip is worse than none at all.
     const { translate } = useLocalization()
     const description = translate(policyDescriptionId(policy.id), null)
-    const counts = tally(policy.districts.filter((district) => district.available))
+    const counts = tally(districts.filter((district) => district.available))
     const isAvailable = counts.total > 0
-    const everyDistrictQualifies = counts.total === policy.districts.length
+    const everyDistrictQualifies = counts.total === districts.length
     const allActive = isAvailable && counts.activeCount === counts.total
     const someActive = counts.activeCount > 0 && !allActive
     const mustStayActive = allActive && policy.exclusiveRequired
@@ -155,7 +157,7 @@ export const PolicyRow = ({ group, policy, expanded, onToggleExpanded }: PolicyR
 
             {expanded && (
                 <div className={css.districts}>
-                    {policy.districts.map((district) => (
+                    {districts.map((district) => (
                         <DistrictPolicyRow
                             key={entityKey(district.entity)}
                             policy={policy}

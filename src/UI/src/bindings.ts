@@ -3,7 +3,7 @@ import { Entity } from "cs2/utils"
 
 import mod from "../mod.json"
 
-import { Group, GroupPolicy, GroupStats, ServiceBuilding } from "./types"
+import { Group, GroupPolicy, GroupPolicyState, GroupStats, ServiceBuilding } from "./types"
 
 // Every binding the C# side exposes to the UI.
 
@@ -16,8 +16,11 @@ export const groupStats$ = bindValue<GroupStats[]>(mod.id, "groupStats", [])
 // Every service building that can carry a group assignment
 export const serviceBuildings$ = bindValue<ServiceBuilding[]>(mod.id, "serviceBuildings", [])
 
-// Every district policy the game has, carrying how each district of the focused group has it set
+// Every district policy the focused group's kind of district can carry
 export const groupPolicies$ = bindValue<GroupPolicy[]>(mod.id, "groupPolicies", [])
+
+// How each district of the focused group has every one of those policies set
+export const groupPolicyStates$ = bindValue<GroupPolicyState[]>(mod.id, "groupPolicyStates", [])
 
 // Whether any group type can set district policies, or only Civic and Parks groups
 export const allowPoliciesForAllGroupTypes$ = bindValue<boolean>(mod.id, "allowPoliciesForAllGroupTypes", false)
