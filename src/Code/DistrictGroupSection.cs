@@ -20,7 +20,7 @@ namespace DistrictGroups
         private Entity m_AssignedGroup;
         private GroupServiceType m_BuildingType;
         private bool m_RestrictedToGeneric;
-        private int m_LastSeenVersion = -1;
+        private LastSeen<int> m_GroupVersion;
 
         protected override void OnCreate()
         {
@@ -71,10 +71,8 @@ namespace DistrictGroups
                 base.OnUpdate();
 
                 // Group edits made in the manager panel must refresh this section too.
-                int version = m_GroupSystem.Version;
-                if (version != m_LastSeenVersion)
+                if (m_GroupVersion.Changed(m_GroupSystem.Version))
                 {
-                    m_LastSeenVersion = version;
                     RequestUpdate();
                 }
 

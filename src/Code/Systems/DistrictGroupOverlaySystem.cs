@@ -83,22 +83,14 @@ namespace DistrictGroups
 
         private OverlayDirtyFlags m_DirtyFlags = OverlayDirtyFlags.All; // All = never built
 
-        // Last GroupCompositionVersion already folded into m_DirtyFlags; advanced only
-        // inside DetectChanges, so drift during inactive frames is caught on reactivation.
-        private int m_LastSeenCompositionVersion = -1;
+        // Upstream state already folded into m_DirtyFlags, checked only inside DetectChanges so
+        // drift during inactive frames is caught on reactivation.
+        private LastSeen<int> m_CompositionVersion;
+        private LastSeen<int> m_GroupVersion;
+        private LastSeen<Entity> m_FocusedGroup;
 
-        // Last DistrictGroupSystem.Version already folded into m_DirtyFlags; renames bump Version but
-        // not GroupCompositionVersion, so labels (which show the current name) need this coarser gate
-        // in addition to m_LastSeenCompositionVersion above.
-        private int m_LastSeenVersion = -1;
-
-        // Last DistrictGroupSystem.FocusedGroup already folded into m_DirtyFlags. Focus decides which
-        // groups the snapshot even captures, and no version counter moves when it changes.
-        private Entity m_LastSeenFocusedGroup = Entity.Null;
-
-        // District boundaries already folded into m_DirtyFlags, as a content hash; only tracked while a
-        // non-default tool is active, since that's the only time they can change under the snapshot.
-        private int m_LastSeenBoundaryHash;
+        // District boundaries as a content hash, only tracked while a tool that can edit them is active.
+        private LastSeen<int> m_BoundaryHash;
 
         // Master on/off for the border+fill overlay. In-session only, like m_TypeFilter below -
         // resets to the default each time the game starts.
@@ -358,40 +350,29 @@ namespace DistrictGroups
         // Folds the upstream composition counter into dirty bits, consumers then only check/clear their own bit.
         private void DetectChanges()
         {
-            int compositionVersion = m_GroupSystem.GroupCompositionVersion;
-            if (compositionVersion != m_LastSeenCompositionVersion)
+            if (m_CompositionVersion.Changed(m_GroupSystem.GroupCompositionVersion))
             {
-                m_LastSeenCompositionVersion = compositionVersion;
                 m_DirtyFlags |= OverlayDirtyFlags.All;
             }
 
             // Coarser than the composition version above - catches renames, which labels need to
             // reflect but which don't otherwise touch colors/fill/geometry.
-            int version = m_GroupSystem.Version;
-            if (version != m_LastSeenVersion)
+            if (m_GroupVersion.Changed(m_GroupSystem.Version))
             {
-                m_LastSeenVersion = version;
                 m_DirtyFlags |= OverlayDirtyFlags.Labels;
             }
 
-            // Focus decides which groups the snapshot captures at all, so everything drawn from it goes stale.
-            Entity focusedGroup = m_GroupSystem.FocusedGroup;
-            if (focusedGroup != m_LastSeenFocusedGroup)
+            // Focus decides which groups the snapshot captures at all, and no version counter moves when it changes.
+            if (m_FocusedGroup.Changed(m_GroupSystem.FocusedGroup))
             {
-                m_LastSeenFocusedGroup = focusedGroup;
                 m_DirtyFlags |= OverlayDirtyFlags.All;
             }
 
             // Tools edit boundaries without bumping any version, so the fill has to look for itself to track the edit.
             bool canToolEditBoundaries = m_ToolSystem.activeTool != m_DefaultToolSystem;
-            if (canToolEditBoundaries)
+            if (canToolEditBoundaries && m_BoundaryHash.Changed(HashDistrictBoundaries()))
             {
-                int boundaryHash = HashDistrictBoundaries();
-                if (boundaryHash != m_LastSeenBoundaryHash)
-                {
-                    m_LastSeenBoundaryHash = boundaryHash;
-                    m_DirtyFlags |= OverlayDirtyFlags.FillGeometry;
-                }
+                m_DirtyFlags |= OverlayDirtyFlags.FillGeometry;
             }
         }
 

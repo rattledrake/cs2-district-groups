@@ -35,8 +35,8 @@ namespace DistrictGroups
         private readonly List<DistrictPolicy> m_ParkDistrictPolicies = new List<DistrictPolicy>();
         private bool m_PoliciesDirty = true;
 
-        // The PolicyData order version the list was last built from; the dirty flag covers the first build.
-        private int m_SeenPolicyPrefabVersion;
+        // The PolicyData order version the list was last checked against.
+        private LastSeen<int> m_PolicyPrefabVersion;
 
         // Identifies the current policy lists, changing whenever they are rebuilt.
         public int ListVersion { get; private set; }
@@ -115,7 +115,7 @@ namespace DistrictGroups
                 ECS keeps a per-component order version that moves whenever an archetype carrying that component gains or loses an entity,
                 and PolicyData only ever sits on a prefab.
             */
-            bool prefabsChanged = EntityManager.GetComponentOrderVersion<PolicyData>() != m_SeenPolicyPrefabVersion;
+            bool prefabsChanged = m_PolicyPrefabVersion.Changed(EntityManager.GetComponentOrderVersion<PolicyData>());
             bool listStale = m_PoliciesDirty || policyUnlocked || prefabsChanged;
 
             if (listStale)
@@ -268,7 +268,6 @@ namespace DistrictGroups
         {
             m_CityDistrictPolicies.Clear();
             m_ParkDistrictPolicies.Clear();
-            m_SeenPolicyPrefabVersion = EntityManager.GetComponentOrderVersion<PolicyData>();
 
             using NativeArray<Entity> policies = m_PolicyPrefabQuery.ToEntityArray(Allocator.Temp);
             foreach (Entity policy in policies)

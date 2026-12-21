@@ -94,22 +94,17 @@ namespace DistrictGroups
         private RawValueBinding m_SelectingGroupBinding;
         private RawValueBinding m_GroupPoliciesBinding;
         private RawValueBinding m_GroupPolicyStatesBinding;
-        private int m_LastSeenGroupVersion = -1;
-        private int m_LastSeenStatsVersion = -1;
-        private int m_LastSeenTypeFilter = -1;
-        private int m_LastSeenTargetVersion;
-        private int m_LastSeenAssignmentOrderVersion = -1;
-        private int m_LastSeenPolicyListVersion = -1;
-        private int m_LastSeenDistrictPolicyStateVersion = -1;
-        private int m_LastSeenGroupCompositionVersion = -1;
-        private Entity m_LastSeenFocusedGroup = Entity.Null;
-        private Entity m_LastSeenSelectingGroup = Entity.Null;
-        private int m_LastSeenGroupsRefreshVersion = RefreshClock.kNeverRefreshed;
-        private int m_LastSeenServiceBuildingsRefreshVersion = RefreshClock.kNeverRefreshed;
-        private int m_LastSeenParkPoliciesRefreshVersion = RefreshClock.kNeverRefreshed;
+        // Everything each binding is built from, as last seen, so a binding is only written again once one of its inputs moves.
+        private LastSeen<(int groupVersion, int assignmentOrderVersion)> m_GroupsInputs;
+        private LastSeen<(int groupVersion, int assignmentOrderVersion, int statsVersion)> m_GroupStatsInputs;
+        private LastSeen<(int groupVersion, int typeFilter, int targetVersion)> m_ServiceBuildingsInputs;
+        private LastSeen<Entity> m_SelectingGroupInputs;
+        private LastSeen<(int listVersion, IReadOnlyList<DistrictPolicy> list)> m_GroupPoliciesInputs;
+        private LastSeen<(int listVersion, int districtStateVersion, int compositionVersion, Entity focusedGroup)> m_GroupPolicyStatesInputs;
 
-        // The policy list the groupPolicies binding last sent, so a focus change onto the other kind of district can be told apart.
-        private IReadOnlyList<DistrictPolicy> m_WrittenPolicyList;
+        private RefreshTimer m_GroupsRefresh = new RefreshTimer(RefreshPhase.Groups);
+        private RefreshTimer m_ServiceBuildingsRefresh = new RefreshTimer(RefreshPhase.ServiceBuildings);
+        private RefreshTimer m_ParkPoliciesRefresh = new RefreshTimer(RefreshPhase.ParkPolicies);
 
         // Scratch space for the focused group's member districts, reused by every policy payload.
         private readonly List<PolicyDistrict> m_PolicyDistricts = new List<PolicyDistrict>();
@@ -229,35 +224,18 @@ namespace DistrictGroups
             */
 
             int groupVersion = m_GroupSystem.Version;
-            int statsVersion = m_StatsSystem.StatsVersion;
-            int typeFilter = m_OverlaySystem.TypeFilter;
-            int targetVersion = m_ServiceBuildingSystem.TargetVersion;
-            int assignmentOrderVersion = EntityManager.GetComponentOrderVersion<DistrictGroupAssignment>();
-            Entity selectingGroup = m_SelectionSystem.SelectingGroup;
-
-            bool mutated = groupVersion != m_LastSeenGroupVersion;
             // The stats sweep lands a frame or more after it was asked for, so its totals arrive on their own.
-            bool statsArrived = statsVersion != m_LastSeenStatsVersion;
-            bool filterChanged = typeFilter != m_LastSeenTypeFilter;
-            bool targetsChanged = targetVersion != m_LastSeenTargetVersion;
+            int statsVersion = m_StatsSystem.StatsVersion;
             // A demolished building leaves its group without any mutation, but it does change which buildings are assigned.
-            bool assignmentsReordered = assignmentOrderVersion != m_LastSeenAssignmentOrderVersion;
-
-            m_LastSeenGroupVersion = groupVersion;
-            m_LastSeenStatsVersion = statsVersion;
-            m_LastSeenTypeFilter = typeFilter;
-            m_LastSeenTargetVersion = targetVersion;
-            m_LastSeenAssignmentOrderVersion = assignmentOrderVersion;
+            int assignmentOrderVersion = EntityManager.GetComponentOrderVersion<DistrictGroupAssignment>();
 
             // To avoid heavy UI updates on a single frame, they're staggered into different phases
-            bool groupsRefreshDue = RefreshClock.IsDue(RefreshPhase.Groups, ref m_LastSeenGroupsRefreshVersion);
-            bool serviceBuildingsRefreshDue = RefreshClock.IsDue(
-                RefreshPhase.ServiceBuildings,
-                ref m_LastSeenServiceBuildingsRefreshVersion);
+            bool groupsRefreshDue = m_GroupsRefresh.IsDue();
+            bool serviceBuildingsRefreshDue = m_ServiceBuildingsRefresh.IsDue();
 
             /*
                 A due refresh only asks for a fresh sweep rather than writing the group stats straight away.
-                The sweep lands a frame or more later and reports itself through statsArrived, which writes them once.
+                The sweep lands a frame or more later and reports itself through the stats version, which writes them once.
                 Writing on the due frame too would send the whole payload twice, the first time with the old stats.
                 Stats are only asked for while a view showing them is open, so nothing else ever starts a sweep.
 
@@ -272,48 +250,34 @@ namespace DistrictGroups
                 }
             }
 
-            if (mutated || assignmentsReordered)
+            if (m_GroupsInputs.Changed((groupVersion, assignmentOrderVersion)))
             {
                 m_GroupsBinding.Update();
             }
 
-            if (mutated || assignmentsReordered || statsArrived)
+            if (m_GroupStatsInputs.Changed((groupVersion, assignmentOrderVersion, statsVersion)))
             {
                 m_GroupStatsBinding.Update();
             }
 
-            if (mutated || filterChanged || targetsChanged || serviceBuildingsRefreshDue)
+            if (m_ServiceBuildingsInputs.Changed((groupVersion, m_OverlaySystem.TypeFilter, m_ServiceBuildingSystem.TargetVersion))
+                || serviceBuildingsRefreshDue)
             {
                 m_ServiceBuildingsBinding.Update();
             }
 
-            if (selectingGroup != m_LastSeenSelectingGroup)
+            if (m_SelectingGroupInputs.Changed(m_SelectionSystem.SelectingGroup))
             {
-                m_LastSeenSelectingGroup = selectingGroup;
                 m_SelectingGroupBinding.Update();
             }
 
             int policyListVersion = m_PolicySystem.ListVersion;
-            int districtPolicyStateVersion = m_PolicySystem.DistrictStateVersion;
-            int compositionVersion = m_GroupSystem.GroupCompositionVersion;
-            Entity focusedGroup = m_GroupSystem.FocusedGroup;
             GroupServiceType focusedType = GetFocusedGroupType();
+            // A focus change onto the other kind of district swaps the list without rebuilding it.
             IReadOnlyList<DistrictPolicy> focusedPolicies = m_PolicySystem.GetPolicies(focusedType);
 
-            bool policyListRebuilt = policyListVersion != m_LastSeenPolicyListVersion;
-            bool districtPoliciesChanged = districtPolicyStateVersion != m_LastSeenDistrictPolicyStateVersion;
-            bool membersChanged = compositionVersion != m_LastSeenGroupCompositionVersion;
-            bool focusChanged = focusedGroup != m_LastSeenFocusedGroup;
-            bool policyListSwapped = !ReferenceEquals(focusedPolicies, m_WrittenPolicyList);
-
-            m_LastSeenPolicyListVersion = policyListVersion;
-            m_LastSeenDistrictPolicyStateVersion = districtPolicyStateVersion;
-            m_LastSeenGroupCompositionVersion = compositionVersion;
-            m_LastSeenFocusedGroup = focusedGroup;
-
             // Visitors and park experience both grow without touching any policy, so a park group's policies are also read again on a timer
-            bool parkProgressDue = GroupServiceTypes.HoldsParkDistricts(focusedType)
-                && RefreshClock.IsDue(RefreshPhase.ParkPolicies, ref m_LastSeenParkPoliciesRefreshVersion);
+            bool parkProgressDue = GroupServiceTypes.HoldsParkDistricts(focusedType) && m_ParkPoliciesRefresh.IsDue();
 
             /*
                 The policy list is the costly half to write, since the game's own requirement and effect
@@ -321,12 +285,18 @@ namespace DistrictGroups
                 districts have each policy set. Its only moving part is the unlock progress a locked policy
                 shows, which for park policies is park experience.
             */
-            if (policyListRebuilt || policyListSwapped || (parkProgressDue && HasLockedPolicy(focusedPolicies)))
+            if (m_GroupPoliciesInputs.Changed((policyListVersion, focusedPolicies))
+                || (parkProgressDue && HasLockedPolicy(focusedPolicies)))
             {
                 m_GroupPoliciesBinding.Update();
             }
 
-            if (policyListRebuilt || districtPoliciesChanged || membersChanged || focusChanged || parkProgressDue)
+            if (m_GroupPolicyStatesInputs.Changed((
+                    policyListVersion,
+                    m_PolicySystem.DistrictStateVersion,
+                    m_GroupSystem.GroupCompositionVersion,
+                    m_GroupSystem.FocusedGroup))
+                || parkProgressDue)
             {
                 m_GroupPolicyStatesBinding.Update();
             }

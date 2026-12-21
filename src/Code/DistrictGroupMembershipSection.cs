@@ -19,7 +19,7 @@ namespace DistrictGroups
         private DistrictGroupSystem m_GroupSystem;
         private EntityQuery m_GroupQuery;
         private readonly List<Entity> m_MemberGroups = new List<Entity>();
-        private int m_LastSeenVersion = -1;
+        private LastSeen<int> m_GroupVersion;
 
         protected override void OnCreate()
         {
@@ -43,10 +43,8 @@ namespace DistrictGroups
             base.OnUpdate();
 
             // Group edits made in the manager panel must refresh this section too.
-            int version = m_GroupSystem.Version;
-            if (version != m_LastSeenVersion)
+            if (m_GroupVersion.Changed(m_GroupSystem.Version))
             {
-                m_LastSeenVersion = version;
                 RequestUpdate();
             }
 

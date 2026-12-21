@@ -140,7 +140,6 @@ namespace DistrictGroups
         private void WriteGroupPolicies(IJsonWriter writer)
         {
             IReadOnlyList<DistrictPolicy> policies = m_PolicySystem.GetPolicies(GetFocusedGroupType());
-            m_WrittenPolicyList = policies;
 
             writer.ArrayBegin(policies.Count);
             foreach (DistrictPolicy policy in policies)

@@ -174,7 +174,7 @@ namespace DistrictGroups
         private bool m_DistrictStatsStale = true;
         // Whether anything has read the totals since the last sweep was scheduled.
         private bool m_StatsRequested;
-        private int m_LastSeenCompositionVersion = -1;
+        private LastSeen<int> m_CompositionVersion;
 
         // Bumped whenever a sweep lands, so the UI knows to re-read totals it has already written once.
         public int StatsVersion { get; private set; }
@@ -411,13 +411,17 @@ namespace DistrictGroups
                 return;
             }
 
-            int compositionVersion = m_GroupSystem.GroupCompositionVersion;
-            bool compositionChanged = compositionVersion != m_LastSeenCompositionVersion;
-            if (!m_StatsRequested || (!m_DistrictStatsStale && !compositionChanged))
+            // Composition is only taken as seen while stats are wanted, so a change made in between still triggers a sweep later.
+            if (!m_StatsRequested)
             {
                 return;
             }
-            m_LastSeenCompositionVersion = compositionVersion;
+
+            bool compositionChanged = m_CompositionVersion.Changed(m_GroupSystem.GroupCompositionVersion);
+            if (!m_DistrictStatsStale && !compositionChanged)
+            {
+                return;
+            }
 
             bool scopeChanged = CollectScope();
             if (!m_DistrictStatsStale && !scopeChanged)
@@ -438,7 +442,7 @@ namespace DistrictGroups
             m_ScopeDistricts.Clear();
             m_ScopeSlots.Clear();
             m_DistrictStatsStale = true;
-            m_LastSeenCompositionVersion = -1;
+            m_CompositionVersion.Reset();
         }
 
         // Marks the cached per-district totals for a fresh sweep on the next update.

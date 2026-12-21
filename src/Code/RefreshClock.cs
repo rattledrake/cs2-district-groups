@@ -5,7 +5,7 @@ namespace DistrictGroups
 {
     // A named unit of paced work, one per thing that shouldn't share a frame with the others
     //
-    // Cadence-paced work asks RefreshClock.IsDue and comes due at its phase's own
+    // Cadence-paced work holds a RefreshTimer and comes due at its phase's own
     // point inside the interval; work already marked by a dirty flag asks
     // RefreshClock.CanClean instead, which has no cadence to wait for. Every
     // phase gets a slot of the interval whether or not it uses one, so leave the
@@ -35,36 +35,14 @@ namespace DistrictGroups
     // and the one grant per frame that keeps paced work off each other's frames
     //
     // A phase's version is simply which interval-sized window of wall-clock time
-    // it's in, so nothing has to tick the clock and no consumer keeps a timer of
-    // its own: hold the version you last acted on and ask whether it's due.
+    // it's in, so nothing has to tick the clock: a consumer holds a RefreshTimer
+    // for its phase and asks it whether it's due.
     internal static class RefreshClock
     {
-        // Never equal to a real version, so a consumer starting (or reset) here
-        // always refreshes the next time it looks.
-        internal const int kNeverRefreshed = -1;
-
         private static readonly int kPhaseCount = Enum.GetValues(typeof(RefreshPhase)).Length;
 
         // Which frame the grant was last spent in
         private static int s_ClaimedFrame = -1;
-
-        // Whether the phase's slot of the interval has come around since lastVersion, spending the frame and storing the new version when it has
-        internal static bool IsDue(RefreshPhase phase, ref int lastVersion)
-        {
-            int version = VersionOf(phase);
-            if (version == lastVersion)
-            {
-                return false;
-            }
-
-            if (!TryClaimFrame(phase))
-            {
-                return false;
-            }
-
-            lastVersion = version;
-            return true;
-        }
 
         // Whether the phase may spend this frame cleaning the work its dirty flag says is needed
         internal static bool CanClean(RefreshPhase phase, bool isDirty)
@@ -78,7 +56,7 @@ namespace DistrictGroups
         }
 
         // Whether the phase may do its work this frame, spending the frame's one grant when it may
-        private static bool TryClaimFrame(RefreshPhase claimant)
+        internal static bool TryClaimFrame(RefreshPhase claimant)
         {
             if (Time.frameCount == s_ClaimedFrame)
             {
@@ -90,7 +68,7 @@ namespace DistrictGroups
         }
 
         // Which interval-sized window of wall-clock time the phase is currently in
-        private static int VersionOf(RefreshPhase phase)
+        internal static int VersionOf(RefreshPhase phase)
         {
             int interval = IntervalSeconds;
             float offset = interval * ((float)(int)phase / kPhaseCount);
@@ -101,5 +79,37 @@ namespace DistrictGroups
         // from a file the player can edit.
         private static int IntervalSeconds =>
             Mathf.Max(1, Mod.Settings?.RefreshRateSeconds ?? Setting.kDefaultRefreshRateSeconds);
+    }
+
+    // One consumer's place in a phase's cadence, remembering which slot of the interval it last acted on
+    //
+    // Hold it in a plain field rather than a readonly one, for the same reason as LastSeen.
+    internal struct RefreshTimer
+    {
+        // Never equal to a real version, so a new timer is due the first time it's asked.
+        private const int kNeverRefreshed = -1;
+
+        private readonly RefreshPhase m_Phase;
+        private int m_LastVersion;
+
+        // A timer for the phase that is due the first time it's asked.
+        public RefreshTimer(RefreshPhase phase)
+        {
+            m_Phase = phase;
+            m_LastVersion = kNeverRefreshed;
+        }
+
+        // Whether the phase's slot of the interval has come around since this timer last acted, spending the frame when it has.
+        public bool IsDue()
+        {
+            int version = RefreshClock.VersionOf(m_Phase);
+            if (version == m_LastVersion || !RefreshClock.TryClaimFrame(m_Phase))
+            {
+                return false;
+            }
+
+            m_LastVersion = version;
+            return true;
+        }
     }
 }
