@@ -13,7 +13,7 @@ import {
 } from "../components/OccupancyStats"
 import { StatValue, ThresholdValue } from "../components/StatValue"
 import { kGenericType } from "../constants"
-import { AssignedBuilding, Group } from "../types"
+import { AssignedBuilding, ResidentStats } from "../types"
 import { VanillaLocale, wealthThreshold } from "../utils/locale"
 
 // What a group's own assigned buildings add up to, which its type's demand figures are weighed against.
@@ -37,8 +37,8 @@ export interface CardStat {
     icon: string
     // Glyph-style icons have no color of their own to desaturate, so they're tinted instead
     tinted?: boolean
-    render: (group: Group, capacity: GroupCapacity) => ReactNode
-    tooltip: (group: Group, capacity: GroupCapacity) => ReactNode
+    render: (group: ResidentStats, capacity: GroupCapacity) => ReactNode
+    tooltip: (group: ResidentStats, capacity: GroupCapacity) => ReactNode
 }
 
 interface ReadingProps {
@@ -46,7 +46,7 @@ interface ReadingProps {
     tinted?: boolean
     unit: Unit
     // The figure the group reports directly
-    of: (group: Group) => number
+    of: (group: ResidentStats) => number
     label: ReactNode
 }
 
@@ -63,7 +63,7 @@ interface LoadProps {
     tinted?: boolean
     unit: Unit
     // What is calling on the group, and which of the group's own figures that is weighed against
-    demand: (group: Group, capacity: GroupCapacity) => number
+    demand: (group: ResidentStats, capacity: GroupCapacity) => number
     supply: (capacity: GroupCapacity) => number
     label: ReactNode
 }

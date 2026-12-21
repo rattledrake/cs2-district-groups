@@ -14,7 +14,39 @@ namespace DistrictGroups
 {
     public partial class DistrictGroupsUISystem
     {
+        // Every group as each view lists it, without any of the figures a stats sweep works out.
         private void WriteGroups(IJsonWriter writer)
+        {
+            CollectAssignedBuildings();
+
+            using NativeArray<Entity> groups = m_GroupQuery.ToEntityArray(Allocator.Temp);
+            writer.ArrayBegin(groups.Length);
+            foreach (Entity group in groups)
+            {
+                DistrictGroupData data = EntityManager.GetComponentData<DistrictGroupData>(group);
+                DynamicBuffer<DistrictGroupMember> members =
+                    EntityManager.GetBuffer<DistrictGroupMember>(group, isReadOnly: true);
+
+                writer.TypeBegin("Group");
+                writer.PropertyName("entity");
+                WriteEntity(writer, group);
+                writer.PropertyName("name");
+                writer.Write(data.m_Name.ToString());
+                writer.PropertyName("type");
+                writer.Write((int)data.m_Type);
+                writer.PropertyName("color");
+                writer.Write(data.m_Color);
+                writer.PropertyName("memberCount");
+                writer.Write(members.Length);
+                writer.PropertyName("buildingCount");
+                writer.Write(m_BuildingsByGroup.TryGetValue(group, out List<Entity> buildings) ? buildings.Count : 0);
+                writer.TypeEnd();
+            }
+            writer.ArrayEnd();
+        }
+
+        // Every group's figures from the last stats sweep, along with its member districts' and assigned buildings' own.
+        private void WriteGroupStats(IJsonWriter writer)
         {
             m_StatsSystem.RequestStats();
             DistrictStatsReader reader = m_StatsSystem.GetStatsReader();
@@ -31,15 +63,9 @@ namespace DistrictGroups
                 DynamicBuffer<DistrictGroupMember> members =
                     EntityManager.GetBuffer<DistrictGroupMember>(group, isReadOnly: true);
 
-                writer.TypeBegin("Group");
+                writer.TypeBegin("GroupStats");
                 writer.PropertyName("entity");
                 WriteEntity(writer, group);
-                writer.PropertyName("name");
-                writer.Write(data.m_Name.ToString());
-                writer.PropertyName("type");
-                writer.Write((int)data.m_Type);
-                writer.PropertyName("color");
-                writer.Write(data.m_Color);
                 WriteResidentStats(writer, SumMemberStats(members), reader, schoolLevel);
                 writer.PropertyName("members");
                 writer.ArrayBegin(members.Length);

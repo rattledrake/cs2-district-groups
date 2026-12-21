@@ -3,6 +3,7 @@ import { Scrollable } from "cs2/ui"
 import { Entity, entityEquals, entityKey } from "cs2/utils"
 
 import { groups$, selectingGroup$ } from "../../bindings"
+import { useGroupStatsLookup } from "../../groupStats/useGroupStats"
 import { useTranslation } from "../../utils/locale"
 
 import { GroupCard } from "./GroupCard"
@@ -16,6 +17,7 @@ interface GroupManagementTabProps {
 export const GroupManagementTab = ({ filterType, className, onViewGroupDetails }: GroupManagementTabProps) => {
     const t = useTranslation()
     const groups = useValue(groups$)
+    const statsOf = useGroupStatsLookup()
     const selectingGroup = useValue(selectingGroup$)
 
     const displayedGroups = groups
@@ -40,6 +42,7 @@ export const GroupManagementTab = ({ filterType, className, onViewGroupDetails }
                 <GroupCard
                     key={entityKey(group.entity)}
                     group={group}
+                    stats={statsOf(group.entity)}
                     selectingDistricts={entityEquals(selectingGroup, group.entity)}
                     onViewDetails={() => onViewGroupDetails(group.entity)}
                 />

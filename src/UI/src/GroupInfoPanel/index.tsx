@@ -111,13 +111,13 @@ export const GroupInfoPanel = ({ group, onClose, phase }: GroupInfoPanelProps) =
     */
     const handleDeleteGroup = () => {
         logger.debug(`Delete group clicked; entity:${entityKey(group.entity)}`)
-        if (group.buildings.length === 0) {
+        if (group.buildingCount === 0) {
             deleteGroup(group.entity)
             return
         }
         const deleteGroupMessage = t("deleteGroupConfirmMessage", {
             name: group.name,
-            count: group.buildings.length,
+            count: group.buildingCount,
         })
         dialogStack.showDialog(
             <ConfirmationDialog

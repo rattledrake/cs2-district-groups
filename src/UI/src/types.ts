@@ -143,11 +143,19 @@ export interface PolicySection {
     groups: GroupPolicy[][]
 }
 
-export interface Group extends ResidentStats {
+// A group as every view lists it, without any of the figures a stats sweep works out
+export interface Group {
     entity: Entity
     name: string
     type: number
     color: Color
+    memberCount: number
+    buildingCount: number
+}
+
+// A group's figures from the last stats sweep, along with its member districts' and assigned buildings' own
+export interface GroupStats extends ResidentStats {
+    entity: Entity
     members: DistrictMember[]
     buildings: AssignedBuilding[]
 }

@@ -24,7 +24,7 @@ export const PoliciesTab = ({ group, policies, className }: PoliciesTabProps) =>
     const t = useTranslation()
     const [expanded, setExpanded] = useState<string[]>([])
 
-    if (group.members.length === 0) {
+    if (group.memberCount === 0) {
         return <div className={`${css.empty} ${className ?? ""}`}>{t("noDistrictsInGroup")}</div>
     }
 

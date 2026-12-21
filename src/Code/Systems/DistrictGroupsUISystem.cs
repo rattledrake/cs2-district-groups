@@ -89,6 +89,7 @@ namespace DistrictGroups
         private bool m_OwnsParkAdventures;
 
         private RawValueBinding m_GroupsBinding;
+        private RawValueBinding m_GroupStatsBinding;
         private RawValueBinding m_ServiceBuildingsBinding;
         private RawValueBinding m_SelectingGroupBinding;
         private RawValueBinding m_GroupPoliciesBinding;
@@ -96,6 +97,7 @@ namespace DistrictGroups
         private int m_LastSeenStatsVersion = -1;
         private int m_LastSeenTypeFilter = -1;
         private int m_LastSeenTargetVersion;
+        private int m_LastSeenAssignmentOrderVersion = -1;
         private int m_LastSeenPolicyVersion = -1;
         private int m_LastSeenGroupCompositionVersion = -1;
         private Entity m_LastSeenFocusedGroup = Entity.Null;
@@ -225,6 +227,7 @@ namespace DistrictGroups
             int statsVersion = m_StatsSystem.StatsVersion;
             int typeFilter = m_OverlaySystem.TypeFilter;
             int targetVersion = m_ServiceBuildingSystem.TargetVersion;
+            int assignmentOrderVersion = EntityManager.GetComponentOrderVersion<DistrictGroupAssignment>();
             Entity selectingGroup = m_SelectionSystem.SelectingGroup;
 
             bool mutated = groupVersion != m_LastSeenGroupVersion;
@@ -232,11 +235,14 @@ namespace DistrictGroups
             bool statsArrived = statsVersion != m_LastSeenStatsVersion;
             bool filterChanged = typeFilter != m_LastSeenTypeFilter;
             bool targetsChanged = targetVersion != m_LastSeenTargetVersion;
+            // A demolished building leaves its group without any mutation, but it does change which buildings are assigned.
+            bool assignmentsReordered = assignmentOrderVersion != m_LastSeenAssignmentOrderVersion;
 
             m_LastSeenGroupVersion = groupVersion;
             m_LastSeenStatsVersion = statsVersion;
             m_LastSeenTypeFilter = typeFilter;
             m_LastSeenTargetVersion = targetVersion;
+            m_LastSeenAssignmentOrderVersion = assignmentOrderVersion;
 
             // To avoid heavy UI updates on a single frame, they're staggered into different phases
             bool groupsRefreshDue = RefreshClock.IsDue(RefreshPhase.Groups, ref m_LastSeenGroupsRefreshVersion);
@@ -245,23 +251,30 @@ namespace DistrictGroups
                 ref m_LastSeenServiceBuildingsRefreshVersion);
 
             /*
-                A due refresh only asks for a fresh sweep rather than writing the groups straight away.
+                A due refresh only asks for a fresh sweep rather than writing the group stats straight away.
                 The sweep lands a frame or more later and reports itself through statsArrived, which writes them once.
                 Writing on the due frame too would send the whole payload twice, the first time with the old stats.
-                Stats are only asked for while the UI is listening, so a closed panel never starts a sweep.
+                Stats are only asked for while a view showing them is open, so nothing else ever starts a sweep.
+
+                The group list carries nothing a sweep works out, so the views that only need it never redraw for one.
             */
             if (groupsRefreshDue)
             {
                 m_StatsSystem.InvalidateDistrictStats();
-                if (m_GroupsBinding.active)
+                if (m_GroupStatsBinding.active)
                 {
                     m_StatsSystem.RequestStats();
                 }
             }
 
-            if (mutated || statsArrived)
+            if (mutated || assignmentsReordered)
             {
                 m_GroupsBinding.Update();
+            }
+
+            if (mutated || assignmentsReordered || statsArrived)
+            {
+                m_GroupStatsBinding.Update();
             }
 
             if (mutated || filterChanged || targetsChanged || serviceBuildingsRefreshDue)
@@ -399,10 +412,12 @@ namespace DistrictGroups
         private void SetupGroupManagementPanelBindings()
         {
             m_GroupsBinding = new RawValueBinding(kBindingGroup, "groups", WriteGroups);
+            m_GroupStatsBinding = new RawValueBinding(kBindingGroup, "groupStats", WriteGroupStats);
             m_ServiceBuildingsBinding = new RawValueBinding(kBindingGroup, "serviceBuildings", WriteServiceBuildings);
             m_SelectingGroupBinding = new RawValueBinding(kBindingGroup, "selectingGroup",
                 writer => WriteEntity(writer, m_SelectionSystem.SelectingGroup));
             AddBinding(m_GroupsBinding);
+            AddBinding(m_GroupStatsBinding);
             AddBinding(m_ServiceBuildingsBinding);
             AddBinding(m_SelectingGroupBinding);
 

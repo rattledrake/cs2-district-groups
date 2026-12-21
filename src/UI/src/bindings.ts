@@ -3,12 +3,15 @@ import { Entity } from "cs2/utils"
 
 import mod from "../mod.json"
 
-import { Group, GroupPolicy, ServiceBuilding } from "./types"
+import { Group, GroupPolicy, GroupStats, ServiceBuilding } from "./types"
 
 // Every binding the C# side exposes to the UI.
 
 // Every group, in creation order
 export const groups$ = bindValue<Group[]>(mod.id, "groups", [])
+
+// Every group's figures, which keep a stats sweep running for as long as anything subscribes
+export const groupStats$ = bindValue<GroupStats[]>(mod.id, "groupStats", [])
 
 // Every service building that can carry a group assignment
 export const serviceBuildings$ = bindValue<ServiceBuilding[]>(mod.id, "serviceBuildings", [])

@@ -4,6 +4,7 @@ import { DataTable, EmptyTable } from "../../components/DataTable"
 import { ManageParkButton } from "../../components/ManageParkButton"
 import { kParksType } from "../../constants"
 import { overviewColumns } from "../../groupStats/columns"
+import { useGroupStats } from "../../groupStats/useGroupStats"
 import { removeMember } from "../../triggers"
 import { DistrictMember, Group } from "../../types"
 import { useTranslation } from "../../utils/locale"
@@ -17,8 +18,9 @@ interface OverviewTabProps {
 // Lists the districts that belong to the group as a sortable table, under the columns its service type reads out.
 export const OverviewTab = ({ group, className }: OverviewTabProps) => {
     const t = useTranslation()
+    const stats = useGroupStats(group.entity)
 
-    if (group.members.length === 0) {
+    if (group.memberCount === 0) {
         return <EmptyTable message={t("noDistrictsInGroup")} className={className} />
     }
 
@@ -33,9 +35,9 @@ export const OverviewTab = ({ group, className }: OverviewTabProps) => {
         <DataTable
             id="districts"
             columns={overviewColumns(group.type)}
-            rows={group.members}
+            rows={stats.members}
             entityOf={(member) => member.entity}
-            total={group}
+            total={{ ...stats, name: group.name }}
             extraAction={
                 group.type === kParksType ? (member) => <ManageParkButton park={member.entity} /> : undefined
             }

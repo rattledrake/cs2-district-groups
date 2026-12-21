@@ -14,7 +14,7 @@ import { districtsLabel } from "../../constants"
 import { cardStats, groupCapacity } from "../../groupStats/cards"
 import { colorToCss, markdownRenderer } from "../../shared"
 import { deleteGroup, removeMember, toggleDistrictSelection } from "../../triggers"
-import { Group } from "../../types"
+import { Group, GroupStats } from "../../types"
 import { VanillaLocale, useTranslation } from "../../utils/locale"
 import { logger } from "../../utils/log"
 import { useEnterExitPhase } from "../../utils/useEnterExitPhase"
@@ -37,12 +37,13 @@ const stopMouseDown = (e: MouseEvent) => {
 
 interface GroupCardProps {
     group: Group
+    stats: GroupStats
     selectingDistricts: boolean
     onViewDetails: () => void
 }
 
 // One group's row in the manager, reading out whatever its own service type has to say about it.
-export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCardProps) => {
+export const GroupCard = ({ group, stats, selectingDistricts, onViewDetails }: GroupCardProps) => {
     const t = useTranslation()
     const [expanded, setExpanded] = useState(false)
     const { phase: expandPhase, mounted: expandedContentMounted } = useEnterExitPhase(
@@ -69,13 +70,13 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
     // that's actively managing a building's operating districts is not, so let's get the user to double confirm
     const handleDeleteGroup = () => {
         logger.debug(`Delete group clicked; entity:${entityKey(group.entity)}`)
-        if (group.buildings.length === 0) {
+        if (group.buildingCount === 0) {
             deleteGroup(group.entity)
             return
         }
         const deleteGroupMessage = t("deleteGroupConfirmMessage", {
             name: group.name,
-            count: group.buildings.length,
+            count: group.buildingCount,
         })
         dialogStack.showDialog(
             <ConfirmationDialog
@@ -97,10 +98,10 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
         )
     }
 
-    const sortedMembers = [...group.members].sort((a, b) => a.name.localeCompare(b.name))
+    const sortedMembers = [...stats.members].sort((a, b) => a.name.localeCompare(b.name))
 
     // What the group's own buildings add up to, which its type's demand figures are weighed against.
-    const capacity = groupCapacity(group.buildings)
+    const capacity = groupCapacity(stats.buildings)
 
     const toggleExpanded = () => {
         const next = !expanded
@@ -150,12 +151,12 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                         <div className={css.metadataItems}>
                             <MetadataItem
                                 icon={gameIconSrc("AreasCategory")}
-                                value={<LocalizedNumber value={group.members.length} unit={Unit.Integer} />}
+                                value={<LocalizedNumber value={group.memberCount} unit={Unit.Integer} />}
                                 tooltip={<GameText label={districtsLabel(group.type)} />}
                             />
                             <MetadataItem
                                 icon={modIconSrc("building")}
-                                value={<LocalizedNumber value={group.buildings.length} unit={Unit.Integer} />}
+                                value={<LocalizedNumber value={group.buildingCount} unit={Unit.Integer} />}
                                 tooltip={t("metadataBuildingsTooltip")}
                             />
                             {cardStats(group.type).map((stat, index) => (
@@ -163,8 +164,8 @@ export const GroupCard = ({ group, selectingDistricts, onViewDetails }: GroupCar
                                     key={index}
                                     icon={stat.icon}
                                     tinted={stat.tinted}
-                                    value={stat.render(group, capacity)}
-                                    tooltip={stat.tooltip(group, capacity)}
+                                    value={stat.render(stats, capacity)}
+                                    tooltip={stat.tooltip(stats, capacity)}
                                 />
                             ))}
                         </div>
