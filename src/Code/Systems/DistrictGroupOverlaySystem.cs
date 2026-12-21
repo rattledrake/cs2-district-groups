@@ -89,7 +89,7 @@ namespace DistrictGroups
         private LastSeen<int> m_NameVersion;
         private LastSeen<Entity> m_FocusedGroup;
 
-        // District boundaries as a content hash, only tracked while a tool that can edit them is active.
+        // District boundaries as a content hash, only tracked while the area tool is active.
         private LastSeen<int> m_BoundaryHash;
 
         // Master on/off for the border+fill overlay. In-session only, like m_TypeFilter below -
@@ -377,9 +377,13 @@ namespace DistrictGroups
                 m_DirtyFlags |= OverlayDirtyFlags.All;
             }
 
-            // Tools edit boundaries without bumping any version, so the fill has to look for itself to track the edit.
-            bool canToolEditBoundaries = m_ToolSystem.activeTool != m_DefaultToolSystem;
-            if (canToolEditBoundaries && m_BoundaryHash.Changed(HashDistrictBoundaries()))
+            /*
+                The area tool edits boundaries without bumping any version, so the fill has to look for itself to track the edit.
+                It's the only tool that can move them while the overlay is up: the panel cancels other tools when it opens, and
+                closes itself for any tool except the area and selection tools. Leaving any other tool recaptures the snapshot.
+            */
+            bool isAreaToolActive = m_ToolSystem.activeTool == m_AreaToolSystem;
+            if (isAreaToolActive && m_BoundaryHash.Changed(HashDistrictBoundaries()))
             {
                 m_DirtyFlags |= OverlayDirtyFlags.FillGeometry;
             }
