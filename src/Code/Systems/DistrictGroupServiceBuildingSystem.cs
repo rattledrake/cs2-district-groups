@@ -44,7 +44,7 @@ namespace DistrictGroups
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_NotificationIconPrefabQuery;
 
-        private Dictionary<GroupServiceType, EntityQuery> m_TypeQueries;
+        private Dictionary<GroupServiceType, TypeTargets> m_TypeTargets;
 
         private readonly Dictionary<GroupServiceType, Entity> m_IconPrefabEntities = new Dictionary<GroupServiceType, Entity>();
 
@@ -61,7 +61,8 @@ namespace DistrictGroups
         private GroupServiceType m_MarkedType = GroupServiceType.Generic;
         private Entity m_MarkedGroup = Entity.Null;
         private int m_MarkedSetVersion = kUnfilteredTargetVersion;
-        
+        private int m_MarkedBuildingsOrderVersion;
+
         // Whether those markers were built while the overlay was active.
         private bool m_MarkedWhileActive = false;
 
@@ -91,21 +92,21 @@ namespace DistrictGroups
                 ComponentType.ReadOnly<NotificationIconData>(),
                 ComponentType.ReadOnly<PrefabData>());
 
-            EntityQuery schoolQuery = BuildQuery(ComponentType.ReadOnly<Game.Buildings.School>());
-            m_TypeQueries = new Dictionary<GroupServiceType, EntityQuery>
+            TypeTargets schoolTargets = BuildTargets(ComponentType.ReadOnly<Game.Buildings.School>());
+            m_TypeTargets = new Dictionary<GroupServiceType, TypeTargets>
             {
-                { GroupServiceType.Generic, BuildQuery(ComponentType.ReadOnly<Game.Buildings.AdminBuilding>(), ComponentType.ReadOnly<Game.Buildings.WelfareOffice>()) },
-                { GroupServiceType.Police, BuildQuery(ComponentType.ReadOnly<Game.Buildings.PoliceStation>(), ComponentType.ReadOnly<Game.Buildings.Prison>()) },
-                { GroupServiceType.Fire, BuildQuery(ComponentType.ReadOnly<Game.Buildings.FireStation>(), ComponentType.ReadOnly<Game.Buildings.EmergencyShelter>()) },
-                { GroupServiceType.Healthcare, BuildQuery(ComponentType.ReadOnly<Game.Buildings.Hospital>()) },
-                { GroupServiceType.Deathcare, BuildQuery(ComponentType.ReadOnly<Game.Buildings.DeathcareFacility>()) },
-                { GroupServiceType.Garbage, BuildQuery(ComponentType.ReadOnly<Game.Buildings.GarbageFacility>()) },
-                { GroupServiceType.EducationElementary, schoolQuery },
-                { GroupServiceType.EducationHighSchool, schoolQuery },
-                { GroupServiceType.EducationCollege, schoolQuery },
-                { GroupServiceType.EducationUniversity, schoolQuery },
-                { GroupServiceType.Post, BuildQuery(ComponentType.ReadOnly<Game.Buildings.PostFacility>()) },
-                { GroupServiceType.Parks, BuildQuery(ComponentType.ReadOnly<Game.Buildings.ParkMaintenance>()) },
+                { GroupServiceType.Generic, BuildTargets(ComponentType.ReadOnly<Game.Buildings.AdminBuilding>(), ComponentType.ReadOnly<Game.Buildings.WelfareOffice>()) },
+                { GroupServiceType.Police, BuildTargets(ComponentType.ReadOnly<Game.Buildings.PoliceStation>(), ComponentType.ReadOnly<Game.Buildings.Prison>()) },
+                { GroupServiceType.Fire, BuildTargets(ComponentType.ReadOnly<Game.Buildings.FireStation>(), ComponentType.ReadOnly<Game.Buildings.EmergencyShelter>()) },
+                { GroupServiceType.Healthcare, BuildTargets(ComponentType.ReadOnly<Game.Buildings.Hospital>()) },
+                { GroupServiceType.Deathcare, BuildTargets(ComponentType.ReadOnly<Game.Buildings.DeathcareFacility>()) },
+                { GroupServiceType.Garbage, BuildTargets(ComponentType.ReadOnly<Game.Buildings.GarbageFacility>()) },
+                { GroupServiceType.EducationElementary, schoolTargets },
+                { GroupServiceType.EducationHighSchool, schoolTargets },
+                { GroupServiceType.EducationCollege, schoolTargets },
+                { GroupServiceType.EducationUniversity, schoolTargets },
+                { GroupServiceType.Post, BuildTargets(ComponentType.ReadOnly<Game.Buildings.PostFacility>()) },
+                { GroupServiceType.Parks, BuildTargets(ComponentType.ReadOnly<Game.Buildings.ParkMaintenance>()) },
             };
         }
 
@@ -125,6 +126,7 @@ namespace DistrictGroups
             m_MarkedGroup = Entity.Null;
             m_HideAssignedBuildings = false;
             m_MarkedSetVersion = kUnfilteredTargetVersion;
+            m_MarkedBuildingsOrderVersion = 0;
             m_MarkedWhileActive = false;
             m_LastSampleTime = float.NegativeInfinity;
         }
@@ -145,10 +147,16 @@ namespace DistrictGroups
             bool groupChanged = desiredGroup != m_MarkedGroup;
             bool targetsChanged = GetMarkerSetVersion(desiredGroup) != m_MarkedSetVersion;
 
-            // Even with nothing else changing, re-sample periodically while anything is showing so
-            // newly-constructed or demolished matching buildings get picked up/dropped.
-            bool hasMarkableSet = isActive;
-            if (activeChanged || typeChanged || groupChanged || targetsChanged || (hasMarkableSet && shouldSample))
+            /*
+                A matching building being built or demolished never touches a group, so the only sign of it
+                is the world's structural version for the components that make a building that type.
+                That version also moves for changes that leave the set as it was, so it is only checked on the
+                sample interval, and only while markers are showing.
+            */
+            bool buildingsChanged = isActive
+                && shouldSample
+                && GetBuildingsOrderVersion(desiredType, desiredGroup) != m_MarkedBuildingsOrderVersion;
+            if (activeChanged || typeChanged || groupChanged || targetsChanged || buildingsChanged)
             {
                 RebuildMarkers(desiredType, desiredGroup, isActive);
             }
@@ -186,9 +194,9 @@ namespace DistrictGroups
             Mod.log.Info("Finished removing all service-building marker state from the world");
         }
 
-        private EntityQuery BuildQuery(params ComponentType[] anyMarkers)
+        private TypeTargets BuildTargets(params ComponentType[] anyMarkers)
         {
-            return GetEntityQuery(new EntityQueryDesc
+            EntityQuery query = GetEntityQuery(new EntityQueryDesc
             {
                 All = new[] { ComponentType.ReadOnly<Game.Buildings.Building>(), ComponentType.ReadOnly<PrefabRef>() },
                 Any = anyMarkers,
@@ -199,6 +207,7 @@ namespace DistrictGroups
                     ComponentType.ReadOnly<Temp>(),
                 },
             });
+            return new TypeTargets(query, anyMarkers);
         }
 
         private NativeArray<Entity> GetMarkerTargets(GroupServiceType type, Entity focusedGroup, bool isActive, Allocator allocator)
@@ -308,6 +317,7 @@ namespace DistrictGroups
             m_MarkedType = type;
             m_MarkedGroup = focusedGroup;
             m_MarkedSetVersion = GetMarkerSetVersion(focusedGroup);
+            m_MarkedBuildingsOrderVersion = GetBuildingsOrderVersion(type, focusedGroup);
             m_MarkedWhileActive = isActive;
 
             if (debugLogging)
@@ -327,17 +337,38 @@ namespace DistrictGroups
                 ? m_GroupSystem.Version
                 : kUnfilteredTargetVersion;
 
+        // Moves whenever a building the markers could be placed on is built, demolished or otherwise restructured.
+        // A focused group's buildings all carry its assignment, so that one component covers them whatever their type.
+        private int GetBuildingsOrderVersion(GroupServiceType type, Entity focusedGroup)
+        {
+            if (focusedGroup != Entity.Null)
+            {
+                return EntityManager.GetComponentOrderVersion<DistrictGroupAssignment>();
+            }
+            if (!m_TypeTargets.TryGetValue(type, out TypeTargets targets))
+            {
+                return 0;
+            }
+
+            int version = 0;
+            foreach (ComponentType marker in targets.Markers)
+            {
+                version += EntityManager.GetComponentOrderVersion(marker);
+            }
+            return version;
+        }
+
         // Every building of `type` the panel is currently listing, which both the markers and the panel's own rows are built from.
         public NativeArray<Entity> GetTargetBuildings(GroupServiceType type, Allocator allocator)
         {
-            if (!m_TypeQueries.TryGetValue(type, out EntityQuery query))
+            if (!m_TypeTargets.TryGetValue(type, out TypeTargets targets))
             {
                 return new NativeArray<Entity>(0, allocator);
             }
 
             SchoolLevel? requiredLevel = GroupServiceTypes.GetSchoolLevel(type);
 
-            using NativeArray<Entity> candidates = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<Entity> candidates = targets.Query.ToEntityArray(Allocator.Temp);
             using NativeList<Entity> filtered = new NativeList<Entity>(candidates.Length, Allocator.Temp);
             foreach (Entity building in candidates)
             {
@@ -485,6 +516,22 @@ namespace DistrictGroups
             m_PendingDestroyBuffer.AddRange(m_Markers.Values);
             DestroyMarkers(m_PendingDestroyBuffer);
             m_Markers.Clear();
+        }
+
+        // Where one service type's buildings come from.
+        private readonly struct TypeTargets
+        {
+            // Every building of the type, before the per-building checks narrow it down.
+            public readonly EntityQuery Query;
+
+            // The components that make a building this type, any one of which is enough.
+            public readonly ComponentType[] Markers;
+
+            public TypeTargets(EntityQuery query, ComponentType[] markers)
+            {
+                Query = query;
+                Markers = markers;
+            }
         }
     }
 }
