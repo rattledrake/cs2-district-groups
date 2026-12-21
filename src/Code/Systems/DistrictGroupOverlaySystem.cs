@@ -86,7 +86,7 @@ namespace DistrictGroups
         // Upstream state already folded into m_DirtyFlags, checked only inside DetectChanges so
         // drift during inactive frames is caught on reactivation.
         private LastSeen<int> m_CompositionVersion;
-        private LastSeen<int> m_GroupVersion;
+        private LastSeen<int> m_NameVersion;
         private LastSeen<Entity> m_FocusedGroup;
 
         // District boundaries as a content hash, only tracked while a tool that can edit them is active.
@@ -185,6 +185,7 @@ namespace DistrictGroups
         // Group label scale and camera position the mesh anchors were last written for
         private float m_AppliedLabelViewScale = 1f;
         private Vector3 m_AppliedLabelViewCamera;
+        private bool m_HasLabelViewCamera;
 
         // Undoes the anchor pull so names draw where they belong; identity at a group label scale of 1x
         private Matrix4x4 m_NameMatrix = Matrix4x4.identity;
@@ -355,9 +356,8 @@ namespace DistrictGroups
                 m_DirtyFlags |= OverlayDirtyFlags.All;
             }
 
-            // Coarser than the composition version above - catches renames, which labels need to
-            // reflect but which don't otherwise touch colors/fill/geometry.
-            if (m_GroupVersion.Changed(m_GroupSystem.Version))
+            // Renames only change what the labels say, so they leave the snapshot and fill alone.
+            if (m_NameVersion.Changed(m_GroupSystem.NameVersion))
             {
                 m_DirtyFlags |= OverlayDirtyFlags.Labels;
             }

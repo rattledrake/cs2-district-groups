@@ -247,7 +247,6 @@ namespace DistrictGroups
             mesh.SetColors(allColors);
             mesh.SetUVs(0, allUv0);
             mesh.SetUVs(1, allUv1);
-            mesh.SetUVs(2, allAnchors);
             mesh.subMeshCount = m_NameMaterials.Count;
 
             int baseVertex = 0;
@@ -268,12 +267,22 @@ namespace DistrictGroups
                 baseVertex += vertexCount;
             }
 
-            // The mesh now holds the true anchors, so the next frame re-applies any group label scale from scratch
             m_NameAnchors = allAnchors;
             m_NameAnchorBounds = anchorBounds;
-            m_NameMatrix = Matrix4x4.identity;
-            m_AppliedLabelViewScale = 1f;
-            SetNameMeshBounds(Vector3.zero, 1f);
+
+            /*
+                Writing the anchors for the camera labels were last drawn from, rather than the true anchors,
+                spares the next draw from uploading them all over again. Before any draw there's no camera yet,
+                so the true anchors go in and the first draw pulls them.
+            */
+            if (m_HasLabelViewCamera)
+            {
+                WriteLabelViewAnchors(m_AppliedLabelViewCamera, ResolveLabelViewScale());
+            }
+            else
+            {
+                WriteLabelViewAnchors(Vector3.zero, 1f);
+            }
         }
 
         // Vertices sit around the origin and are only moved to their anchors on the GPU, so bounds come from the anchors
@@ -303,11 +312,9 @@ namespace DistrictGroups
         */
         private void ApplyLabelViewDistance(Camera camera)
         {
-            int percent = Mod.Settings?.OverlayGroupLabelScalePercent ?? Setting.kDefaultOverlayGroupLabelScalePercent;
-            float viewScale = math.clamp(percent,
-                Setting.kMinOverlayGroupLabelScalePercent,
-                Setting.kMaxOverlayGroupLabelScalePercent) / 100f;
+            float viewScale = ResolveLabelViewScale();
             Vector3 cameraPosition = camera.transform.position;
+            m_HasLabelViewCamera = true;
 
             bool scaleChanged = viewScale != m_AppliedLabelViewScale;
             bool cameraMoved = cameraPosition != m_AppliedLabelViewCamera;
@@ -318,7 +325,22 @@ namespace DistrictGroups
                 return;
             }
 
-            if (isExtended)
+            WriteLabelViewAnchors(cameraPosition, viewScale);
+        }
+
+        // The group label scale setting as a multiplier, clamped to the range the setting allows
+        private static float ResolveLabelViewScale()
+        {
+            int percent = Mod.Settings?.OverlayGroupLabelScalePercent ?? Setting.kDefaultOverlayGroupLabelScalePercent;
+            return math.clamp(percent,
+                Setting.kMinOverlayGroupLabelScalePercent,
+                Setting.kMaxOverlayGroupLabelScalePercent) / 100f;
+        }
+
+        // Writes the mesh anchors, draw matrix and bounds for one camera position and group label scale
+        private void WriteLabelViewAnchors(Vector3 cameraPosition, float viewScale)
+        {
+            if (viewScale > 1f)
             {
                 float pull = 1f / viewScale;
                 m_NameViewAnchors.Clear();

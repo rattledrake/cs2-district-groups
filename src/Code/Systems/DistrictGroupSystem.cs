@@ -45,6 +45,8 @@ namespace DistrictGroups
         public int Version { get; private set; }
         // Bumped only when a group's membership, type, or color changes
         public int GroupCompositionVersion { get; private set; }
+        // Bumped only when a group's name changes, or a group is created or deleted
+        public int NameVersion { get; private set; }
 
         // The one group the player is looking at in detail, or Entity.Null when they aren't looking at any.
         private Entity m_FocusedGroup = Entity.Null;
@@ -227,6 +229,7 @@ namespace DistrictGroups
             EntityManager.AddBuffer<DistrictGroupMember>(group);
             Version++;
             GroupCompositionVersion++;
+            NameVersion++;
             Mod.log.Debug($"Created new group; group:{group} type:{type}");
             return group;
         }
@@ -264,6 +267,7 @@ namespace DistrictGroups
             EntityManager.DestroyEntity(group);
             Version++;
             GroupCompositionVersion++;
+            NameVersion++;
             Mod.log.Debug($"Finished deleting group; group:{group}");
         }
 
@@ -273,6 +277,7 @@ namespace DistrictGroups
             data.m_Name = name;
             EntityManager.SetComponentData(group, data);
             Version++;
+            NameVersion++;
             Mod.log.Debug($"Renamed group; group:{group} name:{name}");
         }
 
@@ -617,6 +622,7 @@ namespace DistrictGroups
             m_NextColorIndex = 0;
             Version++;
             GroupCompositionVersion++;
+            NameVersion++;
 
             Mod.log.Info("Finished removing all district-group data from the world");
         }
