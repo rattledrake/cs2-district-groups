@@ -209,6 +209,9 @@ namespace DistrictGroups
         {
             base.OnGameLoadingComplete(purpose, mode);
 
+            // Buckets are only reused within a city, so the last city's groups, deleted ones included, go with it.
+            m_BuildingsByGroup.Clear();
+
             m_OwnsParkAdventures = PlatformManager.instance.IsDlcOwned(Dlc.ParkAdventures);
             Mod.log.Debug($"Checked Park Adventures ownership; owned:{m_OwnsParkAdventures}");
         }
