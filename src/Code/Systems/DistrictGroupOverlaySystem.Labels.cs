@@ -94,6 +94,7 @@ namespace DistrictGroups
             List<List<Vector3>> anchors = new List<List<Vector3>>();
 
             Bounds3 anchorBounds = new Bounds3(float.MaxValue, float.MinValue);
+            m_LabelAnchors.Clear();
             int labelCount = 0;
             foreach (KeyValuePair<Entity, GroupSnapshot> row in m_GroupSnapshots)
             {
@@ -110,6 +111,7 @@ namespace DistrictGroups
                 float3 anchor = row.Value.Center;
                 anchorBounds.min = math.min(anchorBounds.min, anchor);
                 anchorBounds.max = math.max(anchorBounds.max, anchor);
+                m_LabelAnchors.Add(anchor);
                 labelCount++;
 
                 TMP_TextInfo textInfo = textMesh.GetTextInfo(name);
@@ -316,16 +318,51 @@ namespace DistrictGroups
             Vector3 cameraPosition = camera.transform.position;
             m_HasLabelViewCamera = true;
 
+            if (m_NameAnchors.Count == 0)
+            {
+                return;
+            }
+
             bool scaleChanged = viewScale != m_AppliedLabelViewScale;
-            bool cameraMoved = cameraPosition != m_AppliedLabelViewCamera;
             bool isExtended = viewScale > 1f;
-            bool needsWrite = scaleChanged || (isExtended && cameraMoved);
-            if (!needsWrite || m_NameAnchors.Count == 0)
+            bool needsWrite = scaleChanged || (isExtended && HasLabelViewCameraDrifted(cameraPosition, viewScale));
+            if (!needsWrite)
             {
                 return;
             }
 
             WriteLabelViewAnchors(cameraPosition, viewScale);
+        }
+
+        // Whether the camera has moved far enough from the one the anchors were written for that names would visibly mis-size
+        private bool HasLabelViewCameraDrifted(Vector3 cameraPosition, float viewScale)
+        {
+            float drift = Vector3.Distance(cameraPosition, m_AppliedLabelViewCamera);
+            if (drift == 0f)
+            {
+                return false;
+            }
+
+            /*
+                The anchors and the draw matrix are always written for the same camera position, so names land
+                in the right place whichever camera draws them. A stale position only skews the distance the
+                shader sizes and fades glyphs by: off by drift × (1 − 1/scale), against a shader distance of
+                true distance / scale. The nearest name suffers most, and since the camera can't have closed in
+                on any name by more than it drifted, the nearest distance at write time less the drift bounds it.
+            */
+            float nearestDistance = m_AppliedLabelNearestDistance - drift;
+            return drift * (viewScale - 1f) > nearestDistance * kLabelViewDistanceTolerance;
+        }
+
+        // Distance from a camera position to the nearest group name's true anchor
+        private float GetNearestLabelDistance(Vector3 cameraPosition)
+        {
+            float nearestDistance = float.MaxValue;
+            for (int i = 0; i < m_LabelAnchors.Count; i++)
+            {
+                nearestDistance = math.min(nearestDistance, Vector3.Distance(cameraPosition, m_LabelAnchors[i]));
+            }
+            return nearestDistance;
         }
 
         // The group label scale setting as a multiplier, clamped to the range the setting allows
@@ -351,6 +388,7 @@ namespace DistrictGroups
                 m_NameMesh.SetUVs(2, m_NameViewAnchors);
                 m_NameMatrix = Matrix4x4.TRS(cameraPosition * (1f - viewScale), Quaternion.identity, Vector3.one * viewScale);
                 SetNameMeshBounds(cameraPosition, viewScale);
+                m_AppliedLabelNearestDistance = GetNearestLabelDistance(cameraPosition);
             }
             else
             {
@@ -383,6 +421,7 @@ namespace DistrictGroups
         {
             m_NameSubMeshVertexCounts.Clear();
             m_NameAnchors = new List<Vector3>();
+            m_LabelAnchors.Clear();
             m_AppliedLabelViewScale = 1f;
             m_NameMatrix = Matrix4x4.identity;
             if (m_NameMesh != null)

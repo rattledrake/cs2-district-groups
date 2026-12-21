@@ -167,6 +167,9 @@ namespace DistrictGroups
         // How far past the label anchors the name mesh bounds reach, since the GPU grows glyphs with camera distance
         private const float kLabelBoundsMargin = 4000f;
 
+        // Largest share of the nearest name's distance the shader may misjudge before the anchors are rewritten for the camera
+        private const float kLabelViewDistanceTolerance = 0.01f;
+
         // Vanilla's district name material, cloned once per font atlas into m_NameMaterials
         private Material m_NameTemplate;
         private readonly List<Material> m_NameMaterials = new List<Material>();
@@ -179,6 +182,9 @@ namespace DistrictGroups
         private List<Vector3> m_NameAnchors = new List<Vector3>();
         private Bounds3 m_NameAnchorBounds;
 
+        // Each drawn group name's true world anchor, one per name rather than per vertex
+        private readonly List<Vector3> m_LabelAnchors = new List<Vector3>();
+
         // Reused each frame to hold the anchors pulled toward the camera by the group label scale
         private readonly List<Vector3> m_NameViewAnchors = new List<Vector3>();
 
@@ -186,6 +192,9 @@ namespace DistrictGroups
         private float m_AppliedLabelViewScale = 1f;
         private Vector3 m_AppliedLabelViewCamera;
         private bool m_HasLabelViewCamera;
+
+        // Distance from m_AppliedLabelViewCamera to the nearest group name, only kept while the group label scale is above 1x
+        private float m_AppliedLabelNearestDistance;
 
         // Undoes the anchor pull so names draw where they belong; identity at a group label scale of 1x
         private Matrix4x4 m_NameMatrix = Matrix4x4.identity;
